@@ -1,0 +1,39 @@
+# Ánh xạ trường hóa đơn sang cột Excel nhập vào SmartPro.
+# ⚠️ Các tiêu đề cột dưới đây là MẪU. Hãy mở file Excel mẫu nhập liệu trong SmartPro
+# (chức năng nhập khẩu dữ liệu từ Excel của phân hệ mua hàng/bán hàng),
+# rồi sửa 'tieu_de' và thứ tự cho khớp đúng mẫu đó.
+#
+# Trường có sẵn: mau_so, ky_hieu, so_hd, ngay_lap, mst_ban, ten_ban, mst_mua, ten_mua,
+# hinh_thuc_tt, tien_truoc_thue, tien_thue, tong_tien, ma_cqt, thue_suat
+# dinh_dang: ngay | so ; co_dinh: giá trị cố định cho mọi dòng
+
+mua_vao:
+  ten_sheet: "MuaVao"
+  dinh_dang_ngay: "%d/%m/%Y"
+  cot:
+    - { tieu_de: "Ngày hóa đơn",      truong: ngay_lap, dinh_dang: ngay }
+    - { tieu_de: "Mẫu số",            truong: mau_so }
+    - { tieu_de: "Ký hiệu",           truong: ky_hieu }
+    - { tieu_de: "Số hóa đơn",        truong: so_hd }
+    - { tieu_de: "MST người bán",     truong: mst_ban }
+    - { tieu_de: "Tên người bán",     truong: ten_ban }
+    - { tieu_de: "Tiền hàng",         truong: tien_truoc_thue, dinh_dang: so }
+    - { tieu_de: "Thuế suất",         truong: thue_suat }
+    - { tieu_de: "Tiền thuế",         truong: tien_thue, dinh_dang: so }
+    - { tieu_de: "Tổng thanh toán",   truong: tong_tien, dinh_dang: so }
+    - { tieu_de: "Hình thức TT",      truong: hinh_thuc_tt }
+
+ban_ra:
+  ten_sheet: "BanRa"
+  dinh_dang_ngay: "%d/%m/%Y"
+  cot:
+    - { tieu_de: "Ngày hóa đơn",      truong: ngay_lap, dinh_dang: ngay }
+    - { tieu_de: "Mẫu số",            truong: mau_so }
+    - { tieu_de: "Ký hiệu",           truong: ky_hieu }
+    - { tieu_de: "Số hóa đơn",        truong: so_hd }
+    - { tieu_de: "MST người mua",     truong: mst_mua }
+    - { tieu_de: "Tên người mua",     truong: ten_mua }
+    - { tieu_de: "Doanh thu",         truong: tien_truoc_thue, dinh_dang: so }
+    - { tieu_de: "Thuế suất",         truong: thue_suat }
+    - { tieu_de: "Tiền thuế",         truong: tien_thue, dinh_dang: so }
+    - { tieu_de: "Tổng thanh toán",   truong: tong_tien, dinh_dang: so }

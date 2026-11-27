@@ -1,0 +1,51 @@
+# Khởi động: cp .env.example .env  (điền giá trị)  &&  docker compose up -d
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: htc_ops
+      POSTGRES_USER: htc
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+
+  nocodb:            # Giao diện cho nhân viên (bảng giống Excel, phân quyền, form)
+    image: nocodb/nocodb:0.263.0
+    restart: unless-stopped
+    depends_on: [db]
+    environment:
+      NC_DB: pg://db:5432?u=htc&p=${DB_PASSWORD}&d=htc_ops
+      NC_AUTH_JWT_SECRET: ${NOCODB_JWT_SECRET}
+    ports: ["8080:8080"]
+
+  n8n:               # Điều phối: lịch chạy, theo dõi thư mục, gửi Zalo/Telegram/email
+    image: n8nio/n8n:1.90.2
+    restart: unless-stopped
+    environment:
+      GENERIC_TIMEZONE: Asia/Ho_Chi_Minh
+      TZ: Asia/Ho_Chi_Minh
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY}
+    ports: ["5678:5678"]
+    volumes:
+      - n8ndata:/home/node/.n8n
+      - ./data:/data
+      - /var/run/docker.sock:/var/run/docker.sock   # để node "Execute Command" gọi worker
+
+  worker:            # Bộ xử lý: lịch thuế, đọc/kiểm tra hóa đơn, Claude, xuất SmartPro
+    build: ./worker
+    container_name: htc-worker
+    restart: unless-stopped
+    depends_on: [db]
+    environment:
+      DATABASE_URL: postgresql://htc:${DB_PASSWORD}@db:5432/htc_ops
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
+      NGAY_LE: ${NGAY_LE}
+      BHXH_HAN_THANG_SAU: ${BHXH_HAN_THANG_SAU:-1}
+    volumes:
+      - ./data:/data    # /data/inbox/<MST>/  (file tinhoc119 đổ vào)  ->  /data/out/ (Excel SmartPro)
+
+volumes:
+  pgdata:
+  n8ndata:

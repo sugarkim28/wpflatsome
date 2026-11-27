@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<HDon xmlns="http://example.invalid/hddt">
+  <DLHDon>
+    <TTChung>
+      <KHMSHDon>1</KHMSHDon><KHHDon>C26TBB</KHHDon><SHDon>45</SHDon>
+      <NLap>2026-10-28</NLap><HTTToan>TM/CK</HTTToan>
+    </TTChung>
+    <NDHDon>
+      <NBan><Ten>Hộ KD B</Ten><MST>0300000002</MST></NBan>
+      <NMua><Ten>Công ty khác</Ten><MST>0109999999</MST></NMua>
+      <TToan>
+        <THTTLTSuat><LTSuat><TSuat>7%</TSuat><ThTien>5000000</ThTien><TThue>350000</TThue></LTSuat></THTTLTSuat>
+        <TgTCThue>5000000</TgTCThue><TgTThue>350000</TgTThue><TgTTTBSo>5400000</TgTTTBSo>
+      </TToan>
+    </NDHDon>
+  </DLHDon>
+</HDon>

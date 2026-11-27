@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<HDon>
+  <DLHDon Id="data">
+    <TTChung>
+      <PBan>2.0.1</PBan><THDon>Hóa đơn giá trị gia tăng</THDon>
+      <KHMSHDon>1</KHMSHDon><KHHDon>C26TAA</KHHDon><SHDon>123</SHDon>
+      <NLap>2026-11-05</NLap><DVTTe>VND</DVTTe><HTTToan>TM</HTTToan>
+    </TTChung>
+    <NDHDon>
+      <NBan><Ten>Công ty TNHH Cung Cấp A</Ten><MST>0300000001</MST></NBan>
+      <NMua><Ten>Công ty CP Khách Hàng</Ten><MST>0101234567</MST></NMua>
+      <DSHHDVu>
+        <HHDVu><STT>1</STT><THHDVu>Máy in</THHDVu><SLuong>2</SLuong><DGia>4000000</DGia><ThTien>8000000</ThTien><TSuat>10%</TSuat></HHDVu>
+      </DSHHDVu>
+      <TToan>
+        <TgTCThue>8000000</TgTCThue><TgTThue>800000</TgTThue><TgTTTBSo>8800000</TgTTTBSo>
+      </TToan>
+    </NDHDon>
+  </DLHDon>
+  <MCCQT>00ABCDEF1234567890</MCCQT>
+</HDon>
