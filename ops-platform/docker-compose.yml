@@ -9,16 +9,21 @@ services:
       POSTGRES_PASSWORD: ${DB_PASSWORD}
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ./db/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
 
-  nocodb:            # Giao diện cho nhân viên (bảng giống Excel, phân quyền, form)
-    image: nocodb/nocodb:0.263.0
+  web:               # Ứng dụng web cho nhân viên: đăng nhập, phân quyền, công việc, hợp đồng, công nợ
+    build: ./web
     restart: unless-stopped
     depends_on: [db]
     environment:
-      NC_DB: pg://db:5432?u=htc&p=${DB_PASSWORD}&d=htc_ops
-      NC_AUTH_JWT_SECRET: ${NOCODB_JWT_SECRET}
-    ports: ["8080:8080"]
+      DATABASE_URL: postgresql://htc:${DB_PASSWORD}@db:5432/htc_ops
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS}
+      DJANGO_CSRF_TRUSTED_ORIGINS: ${DJANGO_CSRF_TRUSTED_ORIGINS}
+      DJANGO_HTTPS: ${DJANGO_HTTPS:-1}
+      MEDIA_ROOT: /data/media
+    volumes:
+      - ./data:/data
+    ports: ["8000:8000"]   # đặt sau Nginx/Caddy có HTTPS khi đưa ra Internet
 
   n8n:               # Điều phối: lịch chạy, theo dõi thư mục, gửi Zalo/Telegram/email
     image: n8nio/n8n:1.90.2
@@ -37,7 +42,7 @@ services:
     build: ./worker
     container_name: htc-worker
     restart: unless-stopped
-    depends_on: [db]
+    depends_on: [web]   # web chạy migrate tạo bảng trước
     environment:
       DATABASE_URL: postgresql://htc:${DB_PASSWORD}@db:5432/htc_ops
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}

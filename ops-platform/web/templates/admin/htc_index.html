@@ -1,0 +1,10 @@
+{% extends "admin/index.html" %}
+{% block content %}
+<div class="module" style="margin-bottom:20px">
+  <table style="width:100%"><caption>Lối tắt</caption>
+    <tr><th><a href="{% url 'viec_cua_toi' %}">📋 Việc của tôi</a></th><td>Việc trễ hạn, sắp đến hạn, chờ duyệt, cảnh báo hóa đơn</td></tr>
+    <tr><th><a href="{% url 'cong_no' %}">💰 Công nợ phí dịch vụ</a></th><td>Tuổi nợ theo khách hàng, soạn tin nhắc nợ</td></tr>
+  </table>
+</div>
+{{ block.super }}
+{% endblock %}

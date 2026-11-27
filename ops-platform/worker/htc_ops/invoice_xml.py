@@ -51,6 +51,10 @@ class CanhBao:
     hoa_don: HoaDon | None = None
 
 
+def _vnd(x: Decimal) -> str:
+    return f"{x:,.0f}".replace(",", ".")
+
+
 def _local(tag: str) -> str:
     return tag.rsplit("}", 1)[-1]
 
@@ -163,17 +167,17 @@ def kiem_tra(
             lech = abs(hd.tien_truoc_thue + hd.tien_thue - hd.tong_tien)
             if lech > Decimal("10"):
                 cb.append(CanhBao("R02_LECH_TONG", "trung_binh",
-                                  f"{ten}: tiền trước thuế + thuế lệch tổng thanh toán {lech:,.0f}đ "
+                                  f"{ten}: tiền trước thuế + thuế lệch tổng thanh toán {_vnd(lech)}đ "
                                   "(kiểm tra chiết khấu/phí khác)", hd))
         httt = hd.hinh_thuc_tt.upper().replace(" ", "")
         if chieu == "mua_vao" and hd.tong_tien is not None and hd.tong_tien >= NGUONG_KHONG_TIEN_MAT:
             if httt in {"TM", "TIỀNMẶT", "TIENMAT"}:
                 cb.append(CanhBao("R03_TIEN_MAT", "cao",
-                                  f"{ten}: {hd.tong_tien:,.0f}đ ghi thanh toán tiền mặt – "
+                                  f"{ten}: {_vnd(hd.tong_tien)}đ ghi thanh toán tiền mặt – "
                                   "không đủ điều kiện khấu trừ GTGT nếu thực tế trả tiền mặt", hd))
             elif "TM" in httt:
                 cb.append(CanhBao("R03_TIEN_MAT", "thap",
-                                  f"{ten}: {hd.tong_tien:,.0f}đ hình thức '{hd.hinh_thuc_tt}' – "
+                                  f"{ten}: {_vnd(hd.tong_tien)}đ hình thức '{hd.hinh_thuc_tt}' – "
                                   "cần lưu chứng từ chuyển khoản", hd))
         if hd.khoa in da_thay:
             cb.append(CanhBao("R04_TRUNG", "cao", f"{ten}: trùng hóa đơn đã có", hd))

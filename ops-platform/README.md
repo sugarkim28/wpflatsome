@@ -1,92 +1,121 @@
-# HTC Ops: MVP giai đoạn 1
+# HTC Ops: hệ thống quản lý công ty dịch vụ kế toán
 
-Hệ thống vận hành nội bộ cho công ty dịch vụ kế toán, thuế, luật. Quy mô thiết kế: **500 khách hàng, 100 nhân viên**, phần mềm kế toán **SmartPro**.
+Hệ thống tự xây, theo đúng quy trình của công ty. Quy mô thiết kế: **500 khách hàng, 100 nhân viên**, phần mềm kế toán **SmartPro**.
 
-Giai đoạn 1 gồm:
+```
+ops-platform/
+├── web/      Ứng dụng web (Django): đăng nhập, phân quyền, khách hàng, công việc, hợp đồng, phí, công nợ
+├── worker/   Bộ xử lý tự động: lịch thuế, đọc và kiểm tra hóa đơn XML, Claude nhận xét, xuất Excel SmartPro
+├── data/     (tạo khi chạy) inbox hóa đơn, file xuất, file đính kèm
+└── docker-compose.yml   PostgreSQL + web + worker + n8n
+```
 
-| Thành phần | Việc làm được |
+## Đã có
+
+| Phân hệ | Chức năng |
 |---|---|
-| `db/schema.sql` | Khách hàng, nhân viên, phân công, công việc, hóa đơn, cảnh báo, nhật ký chạy, báo cáo tải công việc |
-| Lịch thuế (`tax_calendar.py`) | Tự sinh việc tháng/quý/năm cho từng khách: GTGT, TNCN, tạm nộp TNDN, BCTC, quyết toán, BHXH, tải hóa đơn. Hạn rơi vào ngày nghỉ thì lùi sang ngày làm việc kế tiếp. Chạy lại không tạo trùng. |
-| Kiểm tra hóa đơn (`invoice_xml.py`) | Đọc XML/ZIP hóa đơn điện tử (từ tinhoc119 hoặc cổng hoadondientu) và chạy 8 quy tắc. Bảng quy tắc ở dưới. |
-| Claude nhận xét (`ai_review.py`) | Đánh giá rủi ro của kỳ, chỉ ra bất thường mà quy tắc bỏ sót, liệt kê việc cần làm, soạn tin nhắc khách. Kế toán vẫn duyệt cuối. |
-| Xuất SmartPro (`smartpro_export.py`) | Xuất Excel theo mẫu nhập liệu SmartPro. Cột cấu hình trong `worker/config/smartpro_mapping.yaml`. |
-| Giao diện | NocoDB: bảng giống Excel, lọc theo nhân viên, phân quyền, có form |
-| Điều phối | n8n: lịch chạy, theo dõi thư mục, gửi Zalo/Telegram/email |
+| **Đăng nhập, phân quyền** | 5 vai trò: Kế toán, Trưởng nhóm, Kinh doanh, Quản lý, Quản trị. Kế toán chỉ thấy khách mình phụ trách. Trưởng nhóm thấy khách của cả nhóm. Nhân viên nghỉ việc (bỏ tick "Đang làm") thì tài khoản bị khóa ngay. |
+| **Khách hàng** | Hồ sơ, cấu hình kê khai, phân công kế toán chính, phụ và kiểm soát, giấy ủy quyền, mã SmartPro, tên mục trong kho mật khẩu |
+| **Việc của tôi** (trang chủ) | Việc trễ hạn, việc đến hạn trong 5 ngày, việc chờ khách, việc chờ tôi duyệt, cảnh báo hóa đơn mức cao, hợp đồng sắp hết hạn |
+| **Công việc và quy trình** | Việc tự sinh theo lịch thuế; 8 mẫu quy trình có sẵn checklist; kế toán **không tự hoàn thành** được việc cần duyệt, phải chuyển sang "Chờ duyệt" để trưởng nhóm duyệt (duyệt từng việc hoặc hàng loạt); chưa tick đủ checklist thì không hoàn thành được |
+| **Hợp đồng** | Gói dịch vụ, phí/tháng, chu kỳ thu (tháng, quý, năm), hạn thanh toán, file hợp đồng, cảnh báo sắp hết hạn |
+| **Phí dịch vụ, thanh toán** | Tự lập phí mỗi tháng theo hợp đồng (chạy lại không trùng). Ghi nhận thu tiền từng lần, trạng thái Chưa thu / Thu một phần / Đã thu tự cập nhật. |
+| **Công nợ** | Báo cáo tuổi nợ: trong hạn, 1–30, 31–60, 61–90, trên 90 ngày. Bấm "Soạn nhắc nợ" để có sẵn nội dung gửi Zalo hoặc email. |
+| **Hóa đơn, cảnh báo** | Hóa đơn do worker nạp vào (chỉ xem), 8 quy tắc kiểm tra, Claude nhận xét, xuất Excel SmartPro |
+| **Nhật ký chạy tự động** | Theo dõi mọi lượt chạy của bot và worker: thành công, thiếu dữ liệu, cần người xử lý |
 
-### Quy tắc kiểm tra hóa đơn
+## Cài đặt
 
-| Mã | Nội dung | Mức |
-|---|---|---|
-| R01 | MST người mua/bán không khớp khách hàng | cao |
-| R02 | Tiền trước thuế + tiền thuế lệch tổng thanh toán | trung bình |
-| R03 | Hóa đơn mua vào từ 5 triệu đồng ghi thanh toán tiền mặt (Luật Thuế GTGT 2024) | cao, hoặc thấp nếu ghi "TM/CK" |
-| R04 | Hóa đơn trùng | cao |
-| R05 | Ký hiệu loại có mã nhưng thiếu mã của cơ quan thuế | cao |
-| R06 | Thuế suất lạ | trung bình |
-| R07 | Ngày lập ngoài kỳ | thấp |
-| R08 | Người bán nằm trong danh sách rủi ro (`config/mst_rui_ro.txt`, mỗi dòng một MST) | cao |
+Yêu cầu: máy chủ Linux có Docker, 4 vCPU / 8 GB RAM / 200 GB. Đặt sau Nginx hoặc Caddy có HTTPS nếu truy cập từ ngoài văn phòng.
 
-## Cài đặt (máy chủ nội bộ hoặc VPS, 4 vCPU / 8 GB RAM / 200 GB là đủ cho quy mô này)
-
-Các bước 1–3 chạy lần lượt:
+Vào thư mục hệ thống:
 
 ```bash
 cd ops-platform
 ```
 
+Tạo file cấu hình, rồi điền mật khẩu, khóa bí mật, tên miền và `ANTHROPIC_API_KEY`:
+
 ```bash
 cp .env.example .env
 ```
 
-Sau đó điền mật khẩu và `ANTHROPIC_API_KEY` vào file `.env`, rồi khởi động:
+Khởi động. Container `web` tự tạo bảng, nhóm quyền và mẫu quy trình:
 
 ```bash
 docker compose up -d
 ```
 
-- NocoDB: `http://<máy-chủ>:8080`. Kết nối tới DB `htc_ops`, tạo View cho từng vai trò, ví dụ "Việc của tôi" lọc theo `nhan_vien_id`, hay "Việc trễ hạn".
-- n8n: `http://<máy-chủ>:5678`.
+Tạo tài khoản quản trị đầu tiên:
 
-**Nạp dữ liệu ban đầu:** xuất danh sách 500 khách và 100 nhân viên từ Excel hiện có ra CSV, rồi dùng chức năng Import CSV của NocoDB vào các bảng `khach_hang`, `nhan_vien`, `phan_cong`. Cột `mst` phải đúng 10 số hoặc dạng `10 số-3 số`.
+```bash
+docker compose exec web python manage.py createsuperuser
+```
 
-## Luồng n8n cần dựng
+Truy cập `https://<tên-miền>/`. Trang quản trị nằm ở `/quan-tri/`.
 
-| # | Luồng | Kích hoạt | Lệnh gọi worker | Đầu ra |
-|---|---|---|---|---|
-| 1 | Sinh lịch thuế | Cron 06:00 ngày 1 hằng tháng | `docker exec htc-worker python -m htc_ops.cli sinh-lich --nam {{năm}} --thang {{tháng trước}}` | Việc mới trong NocoDB, tin Telegram cho trưởng nhóm |
-| 2 | Nhập hóa đơn | Có file mới trong `data/inbox/<MST>/` (do tinhoc119 tải về) | `... nhap-hoa-don --mst <MST> --chieu mua_vao --thu-muc /data/inbox/<MST> --tu .. --den .. --ai --smartpro /data/out/<MST>_<kỳ>_mua.xlsx` | Hóa đơn và cảnh báo trong DB, file Excel SmartPro, tin nhắn cho kế toán phụ trách |
-| 3 | Nhắc hạn | Cron 08:00 hằng ngày | SQL: việc chưa xong có `han_chot` ≤ hôm nay + 5 | Tin Zalo/Telegram cho từng nhân viên |
-| 4 | Báo cáo tuần | Cron thứ Hai | SQL trên view `v_tai_cong_viec` | Báo cáo cho quản lý: ai quá tải, ai trễ |
+### Nạp dữ liệu ban đầu từ Excel
 
-Mã thoát của lệnh `nhap-hoa-don` dùng để rẽ nhánh trong n8n: `0` là ổn; `2` là có cảnh báo mức cao, có file lỗi hoặc không có hóa đơn nào, cần người xem; `1` là lỗi hệ thống, báo IT.
+Lưu từng sheet thành CSV UTF-8 rồi chạy theo thứ tự: nhân viên, khách hàng, phân công. Thêm `--thu` để kiểm tra trước. Nếu có dòng lỗi thì không dòng nào được lưu, và lệnh báo đúng số dòng lỗi.
 
-## Kết nối với SmartPro
+```bash
+docker compose exec web python manage.py nhap_du_lieu nhan_vien /data/nhan_vien.csv --thu
+```
 
-- Mở mẫu Excel nhập liệu (chức năng nhập khẩu từ Excel) của phân hệ mua hàng và bán hàng trong SmartPro mà công ty đang dùng.
-- Sửa `worker/config/smartpro_mapping.yaml` cho **đúng tên và thứ tự cột** của mẫu đó. Các tiêu đề hiện có trong file chỉ là mẫu.
-- Mỗi khách hàng lưu `ma_smartpro` (mã công ty/dữ liệu trong SmartPro) để biết file xuất ra nhập vào đâu.
-- Nếu SmartPro có API hoặc truy cập trực tiếp cơ sở dữ liệu (SQL Server), giai đoạn sau có thể đẩy thẳng vào SmartPro thay vì qua file Excel. Cần hỏi nhà cung cấp SmartPro.
+```bash
+docker compose exec web python manage.py nhap_du_lieu nhan_vien /data/nhan_vien.csv
+```
 
-## Chi phí và mô hình Claude
+```bash
+docker compose exec web python manage.py nhap_du_lieu khach_hang /data/khach_hang.csv
+```
 
-Mặc định dùng `claude-opus-5-5`, bật cơ chế tự chuyển mô hình dự phòng khi bị từ chối (fallbacks). Mỗi lượt nhận xét gửi tối đa 300 hóa đơn giá trị lớn nhất của một khách trong một kỳ. Với 500 khách × 2 chiều mỗi tháng, có thể giảm chi phí bằng cách đặt biến `CLAUDE_MODEL=claude-sonnet-5-5`. Nên đo thử chất lượng trên dữ liệu thật trước khi đổi.
+```bash
+docker compose exec web python manage.py nhap_du_lieu phan_cong /data/phan_cong.csv
+```
+
+Các cột của từng file được ghi ở đầu file `web/core/management/commands/nhap_du_lieu.py`. Tài khoản tạo từ CSV có mật khẩu ngẫu nhiên. Quản trị đặt mật khẩu cho từng người trong mục *Người dùng*.
+
+## Việc chạy tự động (cấu hình trong n8n)
+
+| Khi nào | Lệnh | Kết quả |
+|---|---|---|
+| 06:00 ngày 1 hằng tháng | `docker exec htc-worker python -m htc_ops.cli sinh-lich --nam <năm> --thang <tháng trước>` | Việc tháng/quý/năm cho mọi khách |
+| 06:05 ngày 1 hằng tháng | `docker compose exec web python manage.py sinh_phi` | Phí dịch vụ tháng này theo hợp đồng |
+| Có file mới trong `data/inbox/<MST>/` | `docker exec htc-worker python -m htc_ops.cli nhap-hoa-don --mst <MST> ... --ai --smartpro ...` | Hóa đơn, cảnh báo, nhận xét của Claude, file Excel SmartPro |
+| 08:00 hằng ngày | SQL: việc chưa xong có hạn ≤ hôm nay + 5 | Tin nhắn Zalo/Telegram cho từng nhân viên |
+| Thứ Hai hằng tuần | SQL trên view `v_tai_cong_viec` và báo cáo công nợ | Báo cáo cho quản lý |
+
+Lệnh `nhap-hoa-don` trả mã thoát `0` nếu ổn, `2` nếu cần người xem (cảnh báo mức cao, file lỗi hoặc không có hóa đơn), `1` nếu lỗi hệ thống.
+
+## Kết nối SmartPro
+
+Sửa `worker/config/smartpro_mapping.yaml` cho **đúng tên và thứ tự cột** trong mẫu Excel nhập liệu của SmartPro. Tiêu đề hiện có chỉ là mẫu. Nếu SmartPro có API hoặc cho truy cập cơ sở dữ liệu, giai đoạn sau có thể đẩy thẳng dữ liệu vào SmartPro.
 
 ## Những điểm nghiệp vụ cần xác nhận trước khi chạy thật
 
-1. **Hạn đóng BHXH:** biến `BHXH_HAN_THANG_SAU`. Đối chiếu với Luật BHXH 2024 và văn bản hướng dẫn hiện hành.
-2. **Ngày nghỉ lễ:** biến `NGAY_LE`, cập nhật mỗi năm.
-3. **Giấy ủy quyền:** bot chỉ tải dữ liệu của khách có `co_uy_quyen = true`.
-4. **Bảo mật:** mật khẩu cổng thuế, hóa đơn, BHXH để trong Vaultwarden. Bảng `khach_hang` chỉ lưu tên mục trong kho mật khẩu.
+1. Hạn đóng BHXH (`BHXH_HAN_THANG_SAU`) và danh sách ngày nghỉ lễ (`NGAY_LE`).
+2. Mẫu quy trình và bước checklist: sửa trong *Mẫu quy trình* cho đúng cách làm của công ty, chọn loại việc nào bắt buộc duyệt.
+3. Bảng quyền theo vai trò: xem trong `web/core/management/commands/khoi_tao.py`.
+4. Bot chỉ tải dữ liệu của khách có giấy ủy quyền. Mật khẩu cổng thuế để trong kho mật khẩu, không lưu trong hệ thống này.
 
 ## Kiểm thử
 
+Cần một PostgreSQL trống, đặt địa chỉ vào biến `DATABASE_URL`.
+
 ```bash
-cd ops-platform/worker && pip install -r requirements.txt && python -m pytest -q
+cd ops-platform/web && python manage.py test core
 ```
 
-## Giai đoạn tiếp theo
+```bash
+cd ops-platform/worker && python -m pytest -q
+```
 
-2. Bot thuedientu (tờ khai, giấy nộp tiền, thông báo của cơ quan thuế) và BHXH. Claude đọc thông báo của cơ quan thuế và tự tạo việc.
-3. Thu thập doanh nghiệp mới thành lập và CRM cho sale.
-4. Cổng thông tin cho khách hàng, dashboard cho quản lý.
+## Lộ trình tiếp theo
+
+1. **Thông báo:** dựng các luồng n8n nhắc hạn và nhắc nợ qua Zalo OA / Telegram; gửi email thông báo phí cho khách.
+2. **Kho chứng từ:** lưu và tìm file theo MST/năm/tháng; đính kèm vào công việc.
+3. **Bot thuedientu và BHXH:** tải tờ khai, giấy nộp tiền, thông báo của cơ quan thuế; Claude đọc thông báo rồi tạo việc.
+4. **KPI nhân viên:** tỷ lệ đúng hạn, số việc bị trả lại, năng suất theo tháng.
+5. **Khách hàng mới thành lập và CRM cho sale.**
+6. **Cổng cho khách hàng:** gửi chứng từ, xem tiến độ, xem công nợ.

@@ -1,0 +1,25 @@
+{% extends "admin/base_site.html" %}
+{% load htc %}
+{% block breadcrumbs %}<div class="breadcrumbs"><a href="{% url 'admin:index' %}">Trang chủ</a> › Công nợ</div>{% endblock %}
+{% block content %}
+<form method="get" style="margin-bottom:12px">Tính đến ngày: <input type="date" name="den_ngay" value="{{ den_ngay|date:'Y-m-d' }}"> <button type="submit">Xem</button></form>
+{% if nhac %}<div class="module"><h2>Nội dung nhắc nợ (sao chép gửi Zalo/email)</h2><pre style="white-space:pre-wrap;padding:10px">{{ nhac }}</pre></div>{% endif %}
+<div class="module"><table style="width:100%">
+<thead><tr><th>Khách hàng</th><th>MST</th><th style="text-align:right">Tổng còn nợ</th>
+<th style="text-align:right">Trong hạn</th><th style="text-align:right">1–30 ngày</th><th style="text-align:right">31–60</th>
+<th style="text-align:right">61–90</th><th style="text-align:right">Trên 90</th><th></th></tr></thead><tbody>
+{% for c in ds %}<tr><td><a href="{% url 'admin:core_thongbaophi_changelist' %}?khach_hang__id__exact={{ c.khach_hang_id }}">{{ c.ten }}</a></td><td>{{ c.mst }}</td>
+<td style="text-align:right"><b>{{ c.tong|vnd }}</b></td>
+<td style="text-align:right">{{ c.theo_tuoi.trong_han|vnd }}</td>
+<td style="text-align:right">{{ c.theo_tuoi.d1_30|vnd }}</td>
+<td style="text-align:right">{{ c.theo_tuoi.d31_60|vnd }}</td>
+<td style="text-align:right">{{ c.theo_tuoi.d61_90|vnd }}</td>
+<td style="text-align:right;{% if c.theo_tuoi.tren_90 %}color:#ba2121{% endif %}">{{ c.theo_tuoi.tren_90|vnd }}</td>
+<td><a href="?den_ngay={{ den_ngay|date:'Y-m-d' }}&nhac={{ c.khach_hang_id }}">Soạn nhắc nợ</a></td></tr>
+{% empty %}<tr><td colspan="9">Không có công nợ.</td></tr>{% endfor %}</tbody>
+{% if ds %}<tfoot><tr><th colspan="2">Tổng cộng</th><th style="text-align:right">{{ tong.tong|vnd }}</th>
+<th style="text-align:right">{{ tong.trong_han|vnd }}</th><th style="text-align:right">{{ tong.d1_30|vnd }}</th>
+<th style="text-align:right">{{ tong.d31_60|vnd }}</th><th style="text-align:right">{{ tong.d61_90|vnd }}</th>
+<th style="text-align:right">{{ tong.tren_90|vnd }}</th><th></th></tr></tfoot>{% endif %}
+</table></div>
+{% endblock %}

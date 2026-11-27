@@ -1,0 +1,26 @@
+{% extends "admin/base_site.html" %}
+{% block breadcrumbs %}<div class="breadcrumbs"><a href="{% url 'admin:index' %}">Trang chủ</a> › Việc của tôi</div>{% endblock %}
+{% block content %}
+{% if not nhan_vien and not request.user.is_superuser %}
+<p class="errornote">Tài khoản chưa được gắn với hồ sơ nhân viên. Liên hệ quản trị hệ thống.</p>
+{% endif %}
+
+{% include "core/_bang_viec.html" with tieu_de="⚠️ Trễ hạn" ds=tre_han %}
+{% include "core/_bang_viec.html" with tieu_de="⏰ Đến hạn trong 5 ngày" ds=sap_den_han %}
+{% include "core/_bang_viec.html" with tieu_de="📨 Đang chờ khách gửi chứng từ" ds=cho_khach %}
+{% if cho_duyet %}{% include "core/_bang_viec.html" with tieu_de="✅ Chờ tôi duyệt" ds=cho_duyet %}{% endif %}
+{% include "core/_bang_viec.html" with tieu_de="📋 Tất cả việc đang mở của tôi" ds=tat_ca %}
+
+<div class="module"><table style="width:100%"><caption>🚩 Cảnh báo hóa đơn mức cao đang mở</caption>
+<thead><tr><th>Khách hàng</th><th>Quy tắc</th><th>Nội dung</th></tr></thead><tbody>
+{% for c in canh_bao %}<tr><td>{{ c.khach_hang.ten }}</td><td>{{ c.ma_quy_tac }}</td>
+<td><a href="{% url 'admin:core_canhbao_change' c.id %}">{{ c.noi_dung }}</a></td></tr>
+{% empty %}<tr><td colspan="3">Không có.</td></tr>{% endfor %}</tbody></table></div>
+
+{% if hd_sap_het_han %}
+<div class="module"><table style="width:100%"><caption>📄 Hợp đồng hết hạn trong 30 ngày</caption>
+<thead><tr><th>Số HĐ</th><th>Khách hàng</th><th>Hết hạn</th></tr></thead><tbody>
+{% for h in hd_sap_het_han %}<tr><td><a href="{% url 'admin:core_hopdong_change' h.id %}">{{ h.so_hop_dong }}</a></td>
+<td>{{ h.khach_hang.ten }}</td><td>{{ h.den_ngay|date:"d/m/Y" }}</td></tr>{% endfor %}</tbody></table></div>
+{% endif %}
+{% endblock %}
