@@ -63,7 +63,7 @@ class PhanQuyenTest(Base):
 
 class DuyetCongViecTest(Base):
     def setUp(self):
-        self.cv = CongViec.objects.create(khach_hang=self.kh1, nhan_vien=self.kt1, loai="TK_GTGT", ky="2026-11",
+        self.cv = CongViec.objects.create(kieu="quy_trinh", khach_hang=self.kh1, nhan_vien=self.kt1, loai="TK_GTGT", ky="2026-11",
                                           tieu_de="GTGT 11/2026", han_chot=date(2026, 12, 21))
 
     def _post(self, trang_thai):
@@ -72,6 +72,7 @@ class DuyetCongViecTest(Base):
         items = list(self.cv.checklist.all())
         data = {"khach_hang": self.kh1.id, "nhan_vien": self.kt1.id, "loai": "TK_GTGT", "ky": "2026-11",
                 "tieu_de": "GTGT 11/2026", "han_chot": "2026-12-21", "trang_thai": trang_thai, "ghi_chu": "",
+                "kieu": "quy_trinh", "uu_tien": 2, "mo_ta": "",
                 "checklist-TOTAL_FORMS": len(items), "checklist-INITIAL_FORMS": len(items),
                 "checklist-MIN_NUM_FORMS": 0, "checklist-MAX_NUM_FORMS": 1000}
         for i, it in enumerate(items):
@@ -112,6 +113,7 @@ class DuyetCongViecTest(Base):
         items = list(self.cv.checklist.all())
         data = {"khach_hang": self.kh1.id, "nhan_vien": self.kt1.id, "loai": "TK_GTGT", "ky": "2026-11",
                 "tieu_de": "GTGT 11/2026", "han_chot": "2026-12-21", "trang_thai": "hoan_thanh", "ghi_chu": "",
+                "kieu": "quy_trinh", "uu_tien": 2, "mo_ta": "",
                 "checklist-TOTAL_FORMS": len(items), "checklist-INITIAL_FORMS": len(items),
                 "checklist-MIN_NUM_FORMS": 0, "checklist-MAX_NUM_FORMS": 1000}
         for i, it in enumerate(items):
@@ -197,3 +199,85 @@ class NhapDuLieuTest(TestCase):
             call_command("nhap_du_lieu", "khach_hang", f("loi.csv", "mst,ten\n0109999999,OK\n12345,Sai MST\n"),
                          verbosity=0)
         self.assertFalse(KhachHang.objects.filter(mst="0109999999").exists())
+
+
+class LoaiVaUuTienTest(Base):
+    def _them(self, **kw):
+        data = {"kieu": "thuong", "uu_tien": 2, "tieu_de": "Việc", "mo_ta": "", "khach_hang": "",
+                "nhan_vien": self.kt1.id, "han_chot": "2026-12-15", "trang_thai": "moi", "loai": "", "ky": "",
+                "ghi_chu": "", "checklist-TOTAL_FORMS": 0, "checklist-INITIAL_FORMS": 0,
+                "checklist-MIN_NUM_FORMS": 0, "checklist-MAX_NUM_FORMS": 1000}
+        data.update(kw)
+        return self.client.post(reverse("admin:core_congviec_add"), data)
+
+    def test_khan_cap_luon_dung_dau_sau_do_theo_han(self):
+        CongViec.objects.create(kieu="thuong", nhan_vien=self.kt1, tieu_de="Thường hạn sớm", han_chot=date(2026, 12, 1))
+        CongViec.objects.create(kieu="thuong", nhan_vien=self.kt1, tieu_de="Khẩn cấp hạn muộn",
+                                han_chot=date(2026, 12, 30), uu_tien=CongViec.UuTien.KHAN_CAP)
+        CongViec.objects.create(kieu="thuong", nhan_vien=self.kt1, tieu_de="Thường hạn muộn", han_chot=date(2026, 12, 20))
+        self.assertEqual([c.tieu_de for c in CongViec.objects.filter(nhan_vien=self.kt1)],
+                         ["Khẩn cấp hạn muộn", "Thường hạn sớm", "Thường hạn muộn"])
+        self.login(self.kt1)
+        r = self.client.get(reverse("viec_cua_toi"))
+        self.assertContains(r, "Khẩn cấp / Gấp – làm trước (1)")
+
+    def test_giao_viec_thuong_noi_bo(self):
+        self.login(self.tn)
+        r = self._them(tieu_de="Chuẩn bị hồ sơ thanh tra", uu_tien=1)
+        self.assertEqual(r.status_code, 302, r.content[:3000])
+        cv = CongViec.objects.get(tieu_de="Chuẩn bị hồ sơ thanh tra")
+        self.assertEqual((cv.kieu, cv.uu_tien, cv.nguoi_giao, cv.loai), ("thuong", 1, self.tn, "KHAC"))
+        self.assertEqual(cv.checklist.count(), 0)
+        # Người được giao thấy, kế toán khác không thấy
+        self.login(self.kt1)
+        self.assertContains(self.client.get(reverse("viec_cua_toi")), "Chuẩn bị hồ sơ thanh tra")
+        self.login(self.kt2)
+        self.assertNotContains(self.client.get(reverse("admin:core_congviec_changelist")), "Chuẩn bị hồ sơ thanh tra")
+        # Việc thường không cần duyệt: kế toán tự hoàn thành
+        self.login(self.kt1)
+        url = reverse("admin:core_congviec_change", args=[cv.id])
+        data = {"kieu": "thuong", "uu_tien": 1, "tieu_de": cv.tieu_de, "mo_ta": "", "khach_hang": "",
+                "nhan_vien": self.kt1.id, "han_chot": "2026-12-15", "trang_thai": "hoan_thanh", "loai": "KHAC",
+                "ky": "", "ghi_chu": "", "checklist-TOTAL_FORMS": 0, "checklist-INITIAL_FORMS": 0,
+                "checklist-MIN_NUM_FORMS": 0, "checklist-MAX_NUM_FORMS": 1000}
+        self.assertEqual(self.client.post(url, data).status_code, 302)
+        cv.refresh_from_db()
+        self.assertEqual(cv.trang_thai, "hoan_thanh")
+
+    def test_nhieu_viec_thuong_cung_khach_khong_bi_trung(self):
+        self.login(self.kt1)
+        for t in ("Gọi khách xin bảng lương", "Gửi lại hóa đơn"):
+            self.assertEqual(self._them(tieu_de=t, khach_hang=self.kh1.id).status_code, 302)
+        self.assertEqual(CongViec.objects.filter(khach_hang=self.kh1, kieu="thuong").count(), 2)
+
+    def test_viec_quy_trinh_phai_co_mau_va_ky(self):
+        self.login(self.tn)
+        r = self._them(kieu="quy_trinh", khach_hang=self.kh1.id, loai="KHONG_CO", ky="")
+        self.assertContains(r, "phải chọn một mẫu quy trình")
+        self.assertContains(r, "cần ghi kỳ")
+        r = self._them(kieu="quy_trinh", khach_hang=self.kh1.id, loai="BCTC", ky="2026", tieu_de="BCTC 2026")
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(CongViec.objects.get(tieu_de="BCTC 2026").checklist.count(), 5)
+
+    def test_thao_tac_nang_khan_cap(self):
+        cv = CongViec.objects.create(kieu="thuong", khach_hang=self.kh1, nhan_vien=self.kt1, tieu_de="X",
+                                     han_chot=date(2026, 12, 9))
+        self.login(self.tn)
+        self.client.post(reverse("admin:core_congviec_changelist"),
+                         {"action": "danh_dau_khan_cap", "_selected_action": [cv.id]})
+        cv.refresh_from_db()
+        self.assertEqual(cv.uu_tien, CongViec.UuTien.KHAN_CAP)
+
+
+class DanhSachSuaNhanhTest(Base):
+    def test_sua_nhanh_trang_thai_tren_danh_sach_van_kiem_tra_duyet(self):
+        cv = CongViec.objects.create(kieu="quy_trinh", khach_hang=self.kh1, nhan_vien=self.kt1, loai="TK_GTGT",
+                                     ky="2026-11", tieu_de="GTGT", han_chot=date(2026, 12, 21))
+        self.login(self.kt1)
+        url = reverse("admin:core_congviec_changelist")
+        self.assertEqual(self.client.get(url).status_code, 200)
+        self.client.post(url, {"form-TOTAL_FORMS": 1, "form-INITIAL_FORMS": 1, "form-MIN_NUM_FORMS": 0,
+                               "form-MAX_NUM_FORMS": 1000, "form-0-id": cv.id, "form-0-trang_thai": "hoan_thanh",
+                               "_save": "Lưu"})
+        cv.refresh_from_db()
+        self.assertNotEqual(cv.trang_thai, "hoan_thanh")

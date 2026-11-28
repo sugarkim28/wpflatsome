@@ -1,6 +1,9 @@
 <div class="module"><table style="width:100%"><caption>{{ tieu_de }} ({{ ds|length }})</caption>
-<thead><tr><th>Việc</th><th>Khách hàng</th><th>Người làm</th><th>Hạn</th><th>Trạng thái</th></tr></thead><tbody>
-{% for v in ds %}<tr><td><a href="{% url 'admin:core_congviec_change' v.id %}">{{ v.tieu_de }}</a></td>
-<td>{{ v.khach_hang.ten }}</td><td>{{ v.nhan_vien.ho_ten|default:"—" }}</td>
+<thead><tr><th>Ưu tiên</th><th>Việc</th><th>Loại</th><th>Khách hàng</th><th>Người làm</th><th>Hạn</th><th>Trạng thái</th></tr></thead><tbody>
+{% for v in ds %}<tr{% if v.uu_tien == 1 %} style="background:#fdecea"{% endif %}>
+<td>{% if v.uu_tien == 1 %}<b style="color:#fff;background:#ba2121;padding:2px 8px;border-radius:10px">Khẩn cấp</b>{% else %}Thường{% endif %}</td>
+<td><a href="{% url 'admin:core_congviec_change' v.id %}">{{ v.tieu_de }}</a></td>
+<td>{% if v.kieu == "quy_trinh" %}Quy trình{% else %}Thường{% endif %}</td>
+<td>{{ v.khach_hang.ten|default:"(nội bộ)" }}</td><td>{{ v.nhan_vien.ho_ten|default:"—" }}</td>
 <td>{{ v.han_chot|date:"d/m/Y" }}</td><td>{{ v.get_trang_thai_display }}</td></tr>
-{% empty %}<tr><td colspan="5">Không có.</td></tr>{% endfor %}</tbody></table></div>
+{% empty %}<tr><td colspan="7">Không có.</td></tr>{% endfor %}</tbody></table></div>

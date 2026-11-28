@@ -31,9 +31,12 @@ def viec_cua_toi(request):
         **admin.site.each_context(request),
         "title": "Việc của tôi",
         "nhan_vien": nv,
+        "khan_cap": viec.filter(uu_tien=CongViec.UuTien.KHAN_CAP),
         "tre_han": viec.filter(han_chot__lt=hom_nay),
         "sap_den_han": viec.filter(han_chot__gte=hom_nay, han_chot__lte=hom_nay + timedelta(days=5)),
         "cho_khach": viec.filter(trang_thai="cho_khach"),
+        "toi_da_giao": CongViec.objects.filter(trang_thai__in=DANG_MO, nguoi_giao=nv).exclude(nhan_vien=nv)
+                       .select_related("khach_hang", "nhan_vien")[:100] if nv else [],
         "tat_ca": viec[:200],
         "cho_duyet": cho_duyet[:100],
         "canh_bao": CanhBao.objects.filter(trang_thai="mo", muc_do="cao",

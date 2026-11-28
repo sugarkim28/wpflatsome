@@ -32,7 +32,7 @@ def ghi_cong_viec(conn, ds: list[CongViec]) -> int:
     for cv in ds:
         cur = conn.execute(
             """INSERT INTO cong_viec (khach_hang_id, nhan_vien_id, loai, ky, tieu_de, han_chot)
-               VALUES (%s,%s,%s,%s,%s,%s) ON CONFLICT (khach_hang_id, loai, ky) DO NOTHING""",
+               VALUES (%s,%s,%s,%s,%s,%s) ON CONFLICT (khach_hang_id, loai, ky) WHERE kieu = 'quy_trinh' DO NOTHING""",
             (cv.khach_hang_id, cv.nhan_vien_id, cv.loai, cv.ky, cv.tieu_de, cv.han_chot),
         )
         n += cur.rowcount

@@ -125,11 +125,34 @@ class CongViecForm(forms.ModelForm):
     class Meta:
         model = m.CongViec
         fields = "__all__"
+        widgets = {
+            "tieu_de": forms.TextInput(attrs={"size": 80}),
+            "ky": forms.TextInput(attrs={"size": 12, "placeholder": "2026-11"}),
+            "mo_ta": forms.Textarea(attrs={"rows": 4, "cols": 80}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if "loai" in self.fields:
+            ds = [("", "— Không áp dụng (việc thường) —")] + [
+                (q.loai, f"{q.loai} – {q.ten}") for q in m.MauQuyTrinh.objects.order_by("loai")]
+            hien_tai = self.initial.get("loai") or getattr(self.instance, "loai", "")
+            if hien_tai and hien_tai not in dict(ds):
+                ds.append((hien_tai, hien_tai))  # vd KHAC của việc thường cũ
+            self.fields["loai"].widget = forms.Select(choices=ds)
 
     def clean(self):
         data = super().clean()
         user = self.request.user
-        if data.get("trang_thai") == m.CongViec.TrangThai.HOAN_THANH:
+        kieu = data.get("kieu") or self.instance.kieu
+        if kieu == m.CongViec.Kieu.QUY_TRINH:
+            loai = data.get("loai") or self.instance.loai
+            if "loai" in self.fields and not m.MauQuyTrinh.objects.filter(loai=loai).exists():
+                self.add_error("loai", "Công việc quy trình phải chọn một mẫu quy trình đã có "
+                                       f"({', '.join(m.MauQuyTrinh.objects.values_list('loai', flat=True))}).")
+            if "ky" in self.fields and not (data.get("ky") or self.instance.ky):
+                self.add_error("ky", "Công việc quy trình cần ghi kỳ (vd 2026-11).")
+        if data.get("trang_thai") == m.CongViec.TrangThai.HOAN_THANH and kieu == m.CongViec.Kieu.QUY_TRINH:
             loai = data.get("loai") or self.instance.loai
             mau = m.MauQuyTrinh.objects.filter(loai=loai).first()
             if mau and mau.can_duyet and not duoc_duyet(user):
@@ -140,15 +163,75 @@ class CongViecForm(forms.ModelForm):
 @admin.register(m.CongViec)
 class CongViecAdmin(TheoKhachHangMixin, admin.ModelAdmin):
     form = CongViecForm
-    list_display = ["tieu_de", "khach_hang", "nhan_vien", "han_chot", "trang_thai", "tien_do", "con_lai"]
-    list_filter = ["trang_thai", "loai", "ky", "nhan_vien", "han_chot"]
+    list_display = ["muc_uu_tien", "tieu_de", "kieu_ngan", "ten_khach", "nguoi_lam", "han", "trang_thai", "tien_do",
+                    "con_lai"]
+    list_display_links = ["tieu_de"]
+    list_select_related = ["khach_hang", "nhan_vien"]
+    list_filter = ["uu_tien", "kieu", "trang_thai", "loai", "ky", "nhan_vien", "han_chot"]
     list_editable = ["trang_thai"]
-    search_fields = ["tieu_de", "khach_hang__mst", "khach_hang__ten"]
+    search_fields = ["tieu_de", "mo_ta", "khach_hang__mst", "khach_hang__ten"]
     date_hierarchy = "han_chot"
     autocomplete_fields = ["khach_hang", "nhan_vien"]
-    readonly_fields = ["tao_luc", "hoan_thanh_luc", "nguoi_duyet", "nguon"]
+    readonly_fields = ["tao_luc", "hoan_thanh_luc", "nguoi_duyet", "nguoi_giao", "nguon"]
+    fieldsets = [
+        (None, {"fields": ["kieu", "uu_tien", "tieu_de", "mo_ta", "khach_hang", "nhan_vien", "han_chot",
+                           "trang_thai"]}),
+        ("Công việc quy trình", {"fields": ["loai", "ky"], "classes": ["quy-trinh"],
+                                 "description": "Chọn mẫu để hệ thống tự tạo checklist và bước duyệt."}),
+        ("Theo dõi", {"classes": ["collapse"],
+                      "fields": ["ghi_chu", "nguoi_giao", "nguoi_duyet", "nguon", "tao_luc", "hoan_thanh_luc"]}),
+    ]
     inlines = [ChecklistInline]
-    actions = ["tao_checklist", "chuyen_cho_duyet", "duyet_hoan_thanh"]
+
+    class Media:
+        js = ["core/cong_viec.js"]
+        css = {"all": ["core/cong_viec.css"]}
+
+    actions = ["danh_dau_khan_cap", "ve_muc_thuong", "tao_checklist", "chuyen_cho_duyet", "duyet_hoan_thanh"]
+
+    def get_queryset(self, request):
+        qs = admin.ModelAdmin.get_queryset(self, request)
+        if xem_toan_bo(request.user):
+            return qs
+        nv = nhan_vien_cua(request.user)
+        # Việc của khách mình phụ trách + việc giao cho mình / do mình giao (kể cả việc nội bộ không gắn khách)
+        from django.db.models import Q
+        return qs.filter(Q(khach_hang__in=khach_hang_duoc_xem(request.user)) | Q(nhan_vien=nv) | Q(nguoi_giao=nv)
+                         if nv else Q(pk__in=[])).distinct()
+
+    @admin.display(description="Ưu tiên", ordering="uu_tien")
+    def muc_uu_tien(self, obj):
+        from django.utils.html import format_html
+        if obj.uu_tien == m.CongViec.UuTien.KHAN_CAP:
+            return format_html('<b style="color:#fff;background:#ba2121;padding:2px 8px;border-radius:10px">'
+                               'Khẩn cấp</b>')
+        return "Thường"
+
+    @admin.display(description="Loại", ordering="kieu")
+    def kieu_ngan(self, obj):
+        return "Quy trình" if obj.kieu == m.CongViec.Kieu.QUY_TRINH else "Thường"
+
+    @admin.display(description="Khách hàng", ordering="khach_hang__ten")
+    def ten_khach(self, obj):
+        return obj.khach_hang.ten if obj.khach_hang else "(nội bộ)"
+
+    @admin.display(description="Người làm", ordering="nhan_vien__ho_ten")
+    def nguoi_lam(self, obj):
+        return obj.nhan_vien.ho_ten if obj.nhan_vien else "—"
+
+    @admin.display(description="Hạn", ordering="han_chot")
+    def han(self, obj):
+        return obj.han_chot.strftime("%d/%m/%Y")
+
+    @admin.action(description="🔥 Đánh dấu khẩn cấp / gấp")
+    def danh_dau_khan_cap(self, request, queryset):
+        n = queryset.update(uu_tien=m.CongViec.UuTien.KHAN_CAP)
+        self.message_user(request, f"Đã nâng {n} việc lên mức khẩn cấp.")
+
+    @admin.action(description="Đưa về mức thường")
+    def ve_muc_thuong(self, request, queryset):
+        n = queryset.update(uu_tien=m.CongViec.UuTien.THUONG)
+        self.message_user(request, f"Đã đưa {n} việc về mức thường.")
     list_per_page = 50
 
     def get_form(self, request, obj=None, **kwargs):
@@ -160,10 +243,10 @@ class CongViecAdmin(TheoKhachHangMixin, admin.ModelAdmin):
                 s.request = request
         return F
 
-    def get_changelist_formset(self, request, **kwargs):
-        # list_editable cũng phải qua kiểm tra duyệt
-        kwargs["form"] = type("F", (CongViecForm,), {"request": request})
-        return super().get_changelist_formset(request, **kwargs)
+    def get_changelist_form(self, request, **kwargs):
+        # Sửa nhanh trạng thái trên danh sách cũng phải qua kiểm tra duyệt
+        kwargs.setdefault("form", type("F", (CongViecForm,), {"request": request}))
+        return super().get_changelist_form(request, **kwargs)
 
     def change_view(self, request, object_id, form_url="", extra_context=None):
         obj = self.get_object(request, object_id)
@@ -178,6 +261,9 @@ class CongViecAdmin(TheoKhachHangMixin, admin.ModelAdmin):
                 obj.nguoi_duyet = nhan_vien_cua(request.user)
         if not change:
             obj.nguon = "thu_cong"
+            obj.nguoi_giao = nhan_vien_cua(request.user)
+            if obj.kieu == m.CongViec.Kieu.THUONG:
+                obj.loai = obj.loai or "KHAC"
         super().save_model(request, obj, form, change)
         if not change:
             obj.tao_checklist_tu_mau()

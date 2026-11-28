@@ -1,0 +1,4 @@
+#result_list td.field-tieu_de, #result_list th.column-tieu_de { min-width: 260px; }
+#result_list td.field-trang_thai select { max-width: 150px; }
+#result_list td { white-space: normal; }
+#result_list td.field-han, #result_list td.field-muc_uu_tien, #result_list td.field-kieu_ngan { white-space: nowrap; }

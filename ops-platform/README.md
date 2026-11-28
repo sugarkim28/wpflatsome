@@ -16,8 +16,9 @@ ops-platform/
 |---|---|
 | **Đăng nhập, phân quyền** | 5 vai trò: Kế toán, Trưởng nhóm, Kinh doanh, Quản lý, Quản trị. Kế toán chỉ thấy khách mình phụ trách. Trưởng nhóm thấy khách của cả nhóm. Nhân viên nghỉ việc (bỏ tick "Đang làm") thì tài khoản bị khóa ngay. |
 | **Khách hàng** | Hồ sơ, cấu hình kê khai, phân công kế toán chính, phụ và kiểm soát, giấy ủy quyền, mã SmartPro, tên mục trong kho mật khẩu |
-| **Việc của tôi** (trang chủ) | Việc trễ hạn, việc đến hạn trong 5 ngày, việc chờ khách, việc chờ tôi duyệt, cảnh báo hóa đơn mức cao, hợp đồng sắp hết hạn |
-| **Công việc và quy trình** | Việc tự sinh theo lịch thuế; 8 mẫu quy trình có sẵn checklist; kế toán **không tự hoàn thành** được việc cần duyệt, phải chuyển sang "Chờ duyệt" để trưởng nhóm duyệt (duyệt từng việc hoặc hàng loạt); chưa tick đủ checklist thì không hoàn thành được |
+| **Việc của tôi** (trang chủ) | Việc khẩn cấp, việc trễ hạn, việc đến hạn trong 5 ngày, việc chờ khách, việc chờ tôi duyệt, cảnh báo hóa đơn mức cao, hợp đồng sắp hết hạn, việc tôi đã giao cho người khác. Có nút "Giao việc mới". |
+| **Hai loại công việc** | **Công việc quy trình**: do lịch thuế sinh ra hoặc tạo theo mẫu. Có checklist tự động, bắt buộc ghi kỳ, và việc cần duyệt thì kế toán không tự hoàn thành được mà phải chuyển "Chờ duyệt" cho trưởng nhóm. **Công việc thường**: việc phát sinh, ai cũng giao được. Có thể gắn khách hàng hoặc để trống nếu là việc nội bộ, không cần duyệt, ghi lại người giao. Người được giao và người giao đều xem được. |
+| **Mức ưu tiên** | **Khẩn cấp / Gấp**: luôn đứng đầu mọi danh sách, tô đỏ, có khu riêng "Làm trước" trên trang Việc của tôi. **Thường**: xếp theo hạn hoàn thành, hạn sớm đứng trước. Nâng hoặc hạ mức hàng loạt bằng thao tác trên danh sách. |
 | **Hợp đồng** | Gói dịch vụ, phí/tháng, chu kỳ thu (tháng, quý, năm), hạn thanh toán, file hợp đồng, cảnh báo sắp hết hạn |
 | **Phí dịch vụ, thanh toán** | Tự lập phí mỗi tháng theo hợp đồng (chạy lại không trùng). Ghi nhận thu tiền từng lần, trạng thái Chưa thu / Thu một phần / Đã thu tự cập nhật. |
 | **Công nợ** | Báo cáo tuổi nợ: trong hạn, 1–30, 31–60, 61–90, trên 90 ngày. Bấm "Soạn nhắc nợ" để có sẵn nội dung gửi Zalo hoặc email. |

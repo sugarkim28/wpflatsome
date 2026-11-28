@@ -151,6 +151,14 @@ class BuocMau(models.Model):
 
 
 class CongViec(models.Model):
+    class Kieu(models.TextChoices):
+        QUY_TRINH = "quy_trinh", "Công việc quy trình"
+        THUONG = "thuong", "Công việc thường"
+
+    class UuTien(models.IntegerChoices):
+        KHAN_CAP = 1, "🔥 Khẩn cấp / Gấp"
+        THUONG = 2, "Thường"
+
     class TrangThai(models.TextChoices):
         MOI = "moi", "Mới"
         DANG_LAM = "dang_lam", "Đang làm"
@@ -160,14 +168,24 @@ class CongViec(models.Model):
         HUY = "huy", "Hủy"
 
     id = models.AutoField(primary_key=True)
-    khach_hang = models.ForeignKey(KhachHang, models.CASCADE, null=True, related_name="cong_viec",
-                                   verbose_name="Khách hàng")
+    khach_hang = models.ForeignKey(KhachHang, models.CASCADE, null=True, blank=True, related_name="cong_viec",
+                                   verbose_name="Khách hàng", help_text="Để trống nếu là việc nội bộ")
     nhan_vien = models.ForeignKey(NhanVien, models.SET_NULL, null=True, blank=True, related_name="cong_viec",
                                   verbose_name="Người làm")
-    loai = models.TextField("Loại")
-    ky = models.TextField("Kỳ")
+    kieu = models.TextField("Loại công việc", choices=Kieu.choices, default=Kieu.THUONG, db_default=Kieu.QUY_TRINH,
+                            help_text="Quy trình: theo mẫu, có checklist và bước duyệt. Thường: việc phát sinh, "
+                                      "được giao trực tiếp.")
+    uu_tien = models.PositiveSmallIntegerField("Mức ưu tiên", choices=UuTien.choices, default=UuTien.THUONG,
+                                               db_default=UuTien.THUONG,
+                                               help_text="Khẩn cấp: luôn đứng đầu danh sách. Thường: xếp theo hạn.")
+    loai = models.TextField("Mẫu quy trình", blank=True, default="", db_default="",
+                            help_text="Mã mẫu quy trình (TK_GTGT, BCTC…). Việc thường để trống.")
+    ky = models.TextField("Kỳ", blank=True, default="", db_default="", help_text="vd 2026-11, 2026-Q4, 2026")
     tieu_de = models.TextField("Tiêu đề")
-    han_chot = models.DateField("Hạn chót")
+    mo_ta = models.TextField("Mô tả / yêu cầu", blank=True, default="", db_default="")
+    han_chot = models.DateField("Hạn hoàn thành")
+    nguoi_giao = models.ForeignKey(NhanVien, models.SET_NULL, null=True, blank=True, related_name="viec_da_giao",
+                                   verbose_name="Người giao")
     trang_thai = models.TextField("Trạng thái", choices=TrangThai.choices, default="moi", db_default="moi")
     nguon = models.TextField("Nguồn", default="thu_cong", db_default="lich_thue")
     ghi_chu = models.TextField("Ghi chú", null=True, blank=True)
@@ -179,15 +197,17 @@ class CongViec(models.Model):
     class Meta:
         db_table = "cong_viec"
         verbose_name = verbose_name_plural = "Công việc"
-        ordering = ["han_chot"]
-        constraints = [models.UniqueConstraint(fields=["khach_hang", "loai", "ky"], name="cong_viec_unique_ky")]
-        indexes = [models.Index(fields=["trang_thai", "han_chot"]), models.Index(fields=["nhan_vien", "trang_thai"])]
+        ordering = ["uu_tien", "han_chot"]   # khẩn cấp trước, sau đó việc nào hạn sớm hơn đứng trước
+        constraints = [models.UniqueConstraint(fields=["khach_hang", "loai", "ky"], condition=Q(kieu="quy_trinh"),
+                                               name="cong_viec_unique_ky")]
+        indexes = [models.Index(fields=["trang_thai", "uu_tien", "han_chot"]),
+                   models.Index(fields=["nhan_vien", "trang_thai"])]
 
     def __str__(self):
         return self.tieu_de
 
     def tao_checklist_tu_mau(self) -> int:
-        if self.checklist.exists():
+        if self.kieu != self.Kieu.QUY_TRINH or self.checklist.exists():
             return 0
         mau = MauQuyTrinh.objects.filter(loai=self.loai).first()
         if not mau:
@@ -198,6 +218,8 @@ class CongViec(models.Model):
 
     @property
     def can_duyet(self) -> bool:
+        if self.kieu != self.Kieu.QUY_TRINH:
+            return False
         mau = MauQuyTrinh.objects.filter(loai=self.loai).first()
         return bool(mau and mau.can_duyet)
 
