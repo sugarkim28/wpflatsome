@@ -14,7 +14,7 @@ from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt
 
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../wp-content/themes/flatsome-dichvu/assets/ho-so')
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../wp-content/themes/tinhoc119/assets/ho-so')
 QH = '^CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM\n^Độc lập - Tự do - Hạnh phúc\n^———————\n'
 
 

@@ -3,7 +3,7 @@
 | Tệp | Việc |
 |---|---|
 | `mau-goc/*.docx` | Mẫu gốc tải từ dangkykinhdoanh.gov.vn (số trong tên = số mẫu; `hkd1` = Mẫu 1 hộ kinh doanh) |
-| `gan_truong.py` | Gắn trường vào mẫu gốc → `wp-content/themes/flatsome-dichvu/assets/ho-so/mau-*.docx` |
+| `gan_truong.py` | Gắn trường vào mẫu gốc → `wp-content/themes/tinhoc119/assets/ho-so/mau-*.docx` |
 | `van_ban.py` | Sinh điều lệ, ủy quyền, quyết định, biên bản (nội dung nằm ngay trong tệp) |
 
 ```bash

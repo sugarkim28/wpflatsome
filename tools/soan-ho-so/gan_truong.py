@@ -3,7 +3,7 @@
 
 Chạy:  python3 gan_truong.py     (cần: pip install lxml)
 Vào:   mau-goc/*.docx  (tải nguyên bản từ dangkykinhdoanh.gov.vn)
-Ra:    wp-content/themes/flatsome-dichvu/assets/ho-so/*.docx
+Ra:    wp-content/themes/tinhoc119/assets/ho-so/*.docx
 
 Cú pháp trường: xem README.md cùng thư mục. Khi Nhà nước đổi mẫu: thay file trong mau-goc,
 chạy lại; nhãn nào không còn khớp thì script báo lỗi ngay (không sinh file sai).
@@ -17,7 +17,7 @@ import zipfile
 from lxml import etree
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, '../../wp-content/themes/flatsome-dichvu/assets/ho-so')
+OUT = os.path.join(HERE, '../../wp-content/themes/tinhoc119/assets/ho-so')
 W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
 XML = '{http://www.w3.org/XML/1998/namespace}'
 D = r'[\s.…]'           # ký tự chấm điền / khoảng trắng / tab

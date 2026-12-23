@@ -1,5 +1,7 @@
 # Landing page Bất động sản trên Flatsome
 
+> **Theme độc lập, không cần Flatsome** (bản dùng tiếp): [`wp-content/themes/tinhoc119`](wp-content/themes/tinhoc119).
+>
 > **Website dịch vụ doanh nghiệp** (thành lập công ty, thay đổi giấy phép, thuế, kế toán): xem theme [`wp-content/themes/flatsome-dichvu`](wp-content/themes/flatsome-dichvu/README.md).
 >
 > **Website tổng hợp dự án BĐS**: xem theme [`wp-content/themes/flatsome-portal`](wp-content/themes/flatsome-portal/README.md).
