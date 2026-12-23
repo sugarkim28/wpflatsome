@@ -54,6 +54,17 @@ Trang chủ (bản 0.7 – tổng hợp ketoananpha.vn, timsen.vn, tanthanhthinh
 - Quy trình hiện dạng timeline (`[sgd_steps]` mỗi dòng `Bước | Mô tả | Thời gian`; `layout="row"` = timeline ngang, tự chuyển dọc trên điện thoại).
 - Bảng giá nằm trong bài viết lớn của từng nhóm (`[sgd_price_table group="…"]`, `[sgd_pricing service="…" show="packages|table"]`); bài tự viết chưa chèn bảng giá thì theme tự thêm ở cuối.
 
+## Soạn hồ sơ online (bản 0.11.0)
+
+Trang **/soan-ho-so/** (shortcode `[sgd_soan_ho_so]`): khách nhập thông tin theo từng bước, tải bộ hồ sơ Word (từng file hoặc .zip).
+
+- 7 thủ tục: thành lập công ty TNHH 1 thành viên, TNHH 2 thành viên trở lên, cổ phần, hộ kinh doanh; thay đổi đăng ký doanh nghiệp (tên, trụ sở, vốn, ngành nghề, chủ sở hữu hưởng lợi, thông tin liên hệ); tạm ngừng / tiếp tục kinh doanh; giải thể. Liên kết thẳng: `/soan-ho-so/?thu-tuc=tnhh1` (`tnhh2`, `cp`, `hkd`, `thaydoi`, `tamngung`, `giaithe`).
+- Giấy đề nghị, thông báo, danh sách dùng **đúng file mẫu của Cổng thông tin quốc gia về đăng ký doanh nghiệp**, chỉ điền chữ vào chỗ trống. Điều lệ, quyết định, biên bản, ủy quyền là mẫu tự soạn: **người phụ trách pháp lý cần đọc duyệt trước khi mở cho khách**.
+- Dữ liệu khách nhập chỉ nằm trên trình duyệt của khách, không gửi về máy chủ. Nút "Nhờ chuyên viên" mở form đăng ký có sẵn.
+- Chưa hỗ trợ: chủ sở hữu / thành viên là tổ chức hoặc người nước ngoài, góp vốn bằng tài sản, doanh nghiệp tư nhân, hợp danh, chi nhánh, đổi người đại diện / chủ sở hữu, thay đổi hoặc tạm ngừng hộ kinh doanh.
+- Cài đặt: cập nhật theme rồi **Giao diện → Tạo site mẫu → Cập nhật menu (giữ trang chủ)** để tạo trang và mục menu.
+- Khi Nhà nước đổi mẫu: xem `tools/soan-ho-so/README.md` trong kho mã.
+
 ## Khối nhóm ở trang chủ lấy theo menu (bản 0.9.5)
 
 Khối `[sgd_group_section group="…"]` (Tư vấn thành lập công ty, Kế toán – thuế, Thay đổi GPKD, Dịch vụ khác): các thẻ bên dưới **lấy đúng các mục con trên menu chính** của mục tương ứng, theo thứ tự trong menu (bỏ mục "Tổng quan" trỏ lại chính nhóm). Thêm / bớt / đổi thứ tự trong **Giao diện → Menu** là trang chủ tự cập nhật. Mục con có thể là dịch vụ, trang, bài viết, chuyên mục hoặc liên kết tự nhập. Thẻ tự chia hàng đầy, cân đối (bản 0.9.6): 3 → 3 · 4 → 4 · 5 → 2 thẻ lớn nằm ngang + 3 · 6 → 3+3 · 7 → 4+3 · 8 → 4+4 · 9 → 3+3+3 · 10 → 4+3+3. Điện thoại: thẻ vuốt ngang. Muốn quay lại kiểu cũ (bài viết Kiến thức liên quan): thêm `source="posts"`.
@@ -195,6 +206,7 @@ Nhóm & dịch vụ mẫu:
 [sgd_steps layout="row"]Bước | Mô tả (mỗi dòng 1 bước)[/sgd_steps]
 [sgd_lead_form title="" source="Trang chủ" service="slug-hoac-ID" perks="1" note="1"]
 [sgd_call_buttons]
+[sgd_soan_ho_so]                                       – công cụ soạn hồ sơ online
 [sgd_company field="company|company_full|hotline|zalo|email|address|tax_code|working_hours"]
 [sgd_icon name="building|edit|tax|calculator|stamp|chart|shield|doc|clock|users|wallet|globe|pin|phone|mail|trademark"]
 ```

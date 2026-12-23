@@ -29,7 +29,7 @@ function sgd_demo_page() {
 		<?php if ( 'done' === $msg ) : ?>
 			<div class="notice notice-success"><p><strong>Đã tạo xong.</strong> <a href="<?php echo esc_url( home_url( '/' ) ); ?>" target="_blank">Xem trang chủ</a> · <a href="<?php echo esc_url( get_post_type_archive_link( 'dich_vu' ) ); ?>" target="_blank">Xem danh sách dịch vụ</a></p></div>
 		<?php elseif ( 'menu' === $msg ) : ?>
-			<div class="notice notice-success"><p><strong>Đã cập nhật menu</strong>, tạo các trang dịch vụ, trang Tra cứu và bài viết Kiến thức – Đào tạo còn thiếu (bài bạn đã sửa giữ nguyên), đổi tên 3 khối dịch vụ chính trên trang chủ. <a href="<?php echo esc_url( admin_url( 'nav-menus.php' ) ); ?>">Xem menu</a></p></div>
+			<div class="notice notice-success"><p><strong>Đã cập nhật menu</strong>, tạo các trang dịch vụ, trang Tra cứu, trang Soạn hồ sơ online và bài viết Kiến thức – Đào tạo còn thiếu (bài bạn đã sửa giữ nguyên), đổi tên 3 khối dịch vụ chính trên trang chủ. <a href="<?php echo esc_url( admin_url( 'nav-menus.php' ) ); ?>">Xem menu</a></p></div>
 		<?php elseif ( 'cleaned' === $msg ) : ?>
 			<div class="notice notice-success"><p>Đã xoá bài viết mẫu.</p></div>
 		<?php endif; ?>
@@ -191,6 +191,7 @@ function sgd_demo_build() {
 	$contact = sgd_demo_post( array( 'post_type' => 'page', 'post_name' => 'lien-he', 'post_title' => 'Liên hệ', 'post_content' => sgd_demo_contact_content() ), $blank );
 	$news    = sgd_demo_post( array( 'post_type' => 'page', 'post_name' => 'tin-tuc', 'post_title' => 'Kiến thức', 'post_content' => '' ) );
 	sgd_demo_post( array( 'post_type' => 'page', 'post_name' => 'tra-cuu', 'post_title' => 'Tra cứu', 'post_content' => sgd_demo_lookup_content() ), $blank );
+	sgd_soan_ho_so_page();
 	// Trang chủ tạo sau cùng để liên kết tới các trang khác dùng đúng đường dẫn của site
 	// (máy chủ nginx chưa cấu hình rewrite sẽ có dạng /index.php/bang-gia/).
 	$home    = sgd_demo_post( array( 'post_type' => 'page', 'post_name' => 'trang-chu', 'post_title' => 'Trang chủ', 'post_content' => sgd_demo_home_content() ), $blank );
@@ -725,7 +726,7 @@ function sgd_demo_build_menu( $groups, $services ) {
 		return $parent;
 	};
 	$add( 'Giới thiệu', $page( 'gioi-thieu' ) );
-	$top(
+	$found = $top(
 		'thanh-lap-doanh-nghiep',
 		'Thành lập công ty',
 		'Dịch vụ thành lập công ty',
@@ -738,6 +739,9 @@ function sgd_demo_build_menu( $groups, $services ) {
 			array( 'Hộ kinh doanh cá thể', 'dang-ky-ho-kinh-doanh' ),
 		)
 	);
+	if ( get_page_by_path( 'soan-ho-so', OBJECT, 'page' ) ) {
+		$add( 'Soạn hồ sơ online', $page( 'soan-ho-so' ), $found );
+	}
 	$top(
 		'ke-toan',
 		'Dịch vụ kế toán',
@@ -830,6 +834,7 @@ function sgd_demo_menu_run() {
 	if ( ! get_page_by_path( 'tra-cuu', OBJECT, 'page' ) ) {
 		sgd_demo_post( array( 'post_type' => 'page', 'post_name' => 'tra-cuu', 'post_title' => 'Tra cứu', 'post_content' => sgd_demo_lookup_content() ), array( '_wp_page_template' => 'page-blank.php' ) );
 	}
+	sgd_soan_ho_so_page();
 	sgd_demo_rename_home_sections();
 	sgd_demo_import_posts();
 	sgd_demo_build_menu( $groups, $services );

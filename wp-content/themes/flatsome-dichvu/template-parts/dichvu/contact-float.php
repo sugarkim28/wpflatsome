@@ -26,7 +26,7 @@ $sgd_msg  = $sgd_msg ? 'https://m.me/' . rawurlencode( preg_replace( '#^.*(?:m\.
 		<a href="<?php echo esc_url( $sgd_msg ); ?>" target="_blank" rel="noopener" class="sgd-mbar__msg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C6.4 2 2 6.1 2 11.4c0 3 1.4 5.6 3.7 7.3V22l3.4-1.9c.9.3 1.9.4 2.9.4 5.6 0 10-4.1 10-9.4S17.6 2 12 2zm1 12.6-2.6-2.7-5 2.7 5.5-5.8 2.6 2.7 5-2.7-5.5 5.8z"/></svg><span>Messenger</span></a>
 	<?php endif; ?>
 </nav>
-<div class="sgd-popup" id="sgd-popup" role="dialog" aria-modal="true" aria-labelledby="sgd-popup-title" hidden data-delay="<?php echo esc_attr( absint( sgd_opt( 'popup_delay' ) ) ); ?>">
+<div class="sgd-popup" id="sgd-popup" role="dialog" aria-modal="true" aria-labelledby="sgd-popup-title" hidden data-delay="<?php echo esc_attr( sgd_is_soan_ho_so() ? 0 : absint( sgd_opt( 'popup_delay' ) ) ); ?>">
 	<div class="sgd-popup__box">
 		<button type="button" class="sgd-popup__close" aria-label="Đóng">&times;</button>
 		<p class="sgd-popup__title" id="sgd-popup-title"><?php echo esc_html( sgd_opt( 'popup_title' ) ); ?></p>

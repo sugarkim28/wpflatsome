@@ -7,7 +7,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'SGD_VERSION', '0.10.5' );
+define( 'SGD_VERSION', '0.11.0' );
 define( 'SGD_DIR', get_stylesheet_directory() );
 define( 'SGD_URI', get_stylesheet_directory_uri() );
 
@@ -18,6 +18,7 @@ require_once SGD_DIR . '/inc/mail.php';
 require_once SGD_DIR . '/inc/seo.php';
 require_once SGD_DIR . '/inc/shortcodes.php';
 require_once SGD_DIR . '/inc/home.php';
+require_once SGD_DIR . '/inc/soan-ho-so.php';
 require_once SGD_DIR . '/inc/demo.php';
 
 /**
