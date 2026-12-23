@@ -6,6 +6,17 @@ Giao diện theo phong cách trang tin dịch vụ (tham khảo bố cục ketoa
 
 Bổ sung theo bố cục timsen.vn: thanh trên cùng màu xanh (khẩu hiệu, *Gửi yêu cầu tư vấn*, hotline, Facebook/YouTube), nút menu nổi bật *Tư vấn miễn phí*, khối giới thiệu, lưới *Dịch vụ của chúng tôi* (icon giữa), dải kêu gọi nền xanh, 4 gói thành lập có *Tiết kiệm* và *Còn … khi dùng dịch vụ kế toán*, khối *Tại sao nên chọn* (số liệu + danh sách tích), quy trình 4 bước nhiều màu, lưới *Có gì mới?*, form lớn cuối trang, popup form tự mở (viền cam nét đứt), footer nền xanh đậm 4 cột.
 
+## Soạn hồ sơ – công cụ nội bộ (bản 0.14.0)
+
+Mục **Soạn hồ sơ** trong trang quản trị: nhân viên nhập thông tin khách theo từng bước, tải bộ hồ sơ Word (từng file hoặc .zip). Không có trang công khai, không đụng menu, trang chủ hay giao diện ngoài.
+
+- **Ai dùng được:** Quản trị viên, Biên tập viên, Tác giả, và vai trò mới **Nhân viên hồ sơ** (đăng nhập vào thẳng công cụ, không sửa được bài viết hay cài đặt). Tạo tài khoản ở *Thành viên → Thêm mới*.
+- 7 thủ tục: thành lập công ty TNHH 1 thành viên, TNHH 2 thành viên trở lên, cổ phần, hộ kinh doanh; thay đổi đăng ký doanh nghiệp (tên, trụ sở, vốn, ngành nghề, chủ sở hữu hưởng lợi, thông tin liên hệ); tạm ngừng / tiếp tục kinh doanh; giải thể.
+- Giấy đề nghị, thông báo, danh sách dùng **đúng file mẫu của Cổng thông tin quốc gia về đăng ký doanh nghiệp**. Điều lệ, quyết định, biên bản, ủy quyền là mẫu tự soạn: **người phụ trách pháp lý cần duyệt trước khi dùng**.
+- Bản nháp chỉ nằm trên trình duyệt của nhân viên (mỗi tài khoản 1 bản nháp), không lưu trên máy chủ. Làm khách mới: bấm *Xóa, làm hồ sơ mới*.
+- Chưa hỗ trợ: chủ sở hữu / thành viên là tổ chức hoặc người nước ngoài, góp vốn bằng tài sản, doanh nghiệp tư nhân, hợp danh, chi nhánh, đổi người đại diện / chủ sở hữu, thay đổi hoặc tạm ngừng hộ kinh doanh.
+- Khi Nhà nước đổi mẫu: xem `tools/soan-ho-so/README.md` trong kho mã.
+
 ## Thiết kế hiện đại & chuẩn SEO (bản 0.3)
 
 Tổng hợp từ việc đo đạc 2 website tham khảo (trang chủ + trang dịch vụ, khổ điện thoại):
@@ -44,6 +55,26 @@ Trang chủ (bản 0.7 – tổng hợp ketoananpha.vn, timsen.vn, tanthanhthinh
 - Màu mặc định: xanh `#123fb8`, đỏ `#e10b17` (nút, giá), nền tối `#0b1f5c`; khẩu hiệu *Uy tín tạo niềm tin*; hotline/Zalo 0914 108 322.
 - **Máy chủ nginx**: nếu đường dẫn có dạng `/index.php/dich-vu/...` là nginx chưa có quy tắc rewrite của WordPress. Thêm vào khối `server` của site: `location / { try_files $uri $uri/ /index.php?$args; }` rồi vào **Cài đặt → Đường dẫn tĩnh** chọn *Tên bài viết* để có đường dẫn gọn (tốt cho SEO). Theme không dùng đường dẫn cứng nên chạy được cả hai dạng.
 
+## Bài viết Kiến thức theo mục nhỏ (bản 0.12)
+
+- 64 bài mới, **4 bài cho mỗi mục nhỏ** của *Kiến thức kế toán* và *Kiến thức pháp lý* (16 mục), nằm trong `inc/posts/*.php` (phap-ly-1, phap-ly-2, thue-1, ke-toan-2). Cộng 10 bài cũ ở `inc/demo-posts.php` là 74 bài.
+- Trích dẫn văn bản: trong nội dung viết `[[tvpl:khoa]]` hoặc `[[tvpl:khoa|chữ neo]]` → link toàn văn trên Thư viện Pháp luật (danh sách khoá ở `inc/posts/sources.php`). Cuối mỗi bài tự thêm mục **Nguồn tham khảo** liệt kê các văn bản đã trích.
+- Ảnh đại diện: 74 ảnh 1200×630 (WebP, ~35 KB) thiết kế riêng từng bài – tiêu đề, chuyên mục, biểu tượng chủ đề – ở `assets/featured/{slug}.webp`; nút nhập bài tự tải vào Thư viện ảnh và gắn cho bài **chưa có ảnh** (ảnh bạn tự đặt giữ nguyên).
+- Nhập bài: *Giao diện → Tạo site mẫu → **Nhập bài viết Kiến thức*** – chỉ tạo bài còn thiếu và cập nhật bài mẫu chưa sửa tay; bài bạn đã sửa giữ nguyên; trang chủ, dịch vụ, menu không bị đụng.
+- Cập nhật Nghị định 141/2026/NĐ-CP: ngưỡng miễn thuế hộ, cá nhân kinh doanh **1 tỷ đồng/năm** (thay 500 triệu), doanh nghiệp doanh thu năm đến 1 tỷ đồng miễn thuế TNDN – đã sửa cả bài *Thuế hộ kinh doanh năm 2026* cũ.
+
+## Bản tiếng Anh (bản 0.11 – Polylang)
+
+1. Cài và kích hoạt **Polylang** (bản miễn phí hoặc Pro). Không cần chạy trình hướng dẫn của Polylang.
+2. *Giao diện → Tạo site mẫu → **Tạo bản tiếng Anh***. Nút này: tạo ngôn ngữ Tiếng Việt (mặc định, URL giữ nguyên) và English (`/en/`); 3 nhóm (*Company formation, Accounting & tax, Trademark & other services*) nối với nhóm tiếng Việt; 4 dịch vụ (*FDI company establishment, Representative office, Tax and accounting service, Trademark registration*) nối bản dịch với dịch vụ tiếng Việt tương ứng; trang chủ `/en/`, *About us*, *Contact us*; footer (UX Block `footer-website-en`) và menu *Main menu (English)* gán cho ngôn ngữ English. Nội dung tiếng Việt giữ nguyên.
+3. Nếu trình hướng dẫn Polylang đã chọn English làm mặc định (nội dung tiếng Việt bị gán nhầm English, URL có /vi/), bấm lại nút này: theme đặt Tiếng Việt làm mặc định, trả nội dung tiếng Việt về đúng ngôn ngữ và gán lại menu.
+4. Nút **VI | EN** tự hiện trên thanh trên cùng và menu điện thoại; Polylang tự thêm thẻ `hreflang` cho Google.
+
+- Chữ cố định của theme (form, nút, tiêu đề khối, bảng giá, breadcrumb…) tự chuyển tiếng Anh trên trang `/en/` theo từ điển `inc/i18n-en.php`; giá `1.000.000đ` hiện `1,000,000 VND`.
+- Thông tin ở Tuỳ biến → Website dịch vụ: giá trị mặc định có sẵn bản tiếng Anh; giá trị tự nhập dịch ở *Ngôn ngữ → Bản dịch chuỗi* (nhóm "Website dịch vụ").
+- Form tiếng Anh nhận số điện thoại quốc tế (+44…); khách đăng ký từ bản tiếng Anh có nguồn bắt đầu bằng `[EN]`.
+- Thêm dịch vụ / bài viết tiếng Anh: sửa bài tiếng Việt → khung *Ngôn ngữ* của Polylang → bấm dấu **+** ở English.
+
 ## Menu, trang chủ, bảng giá (bản 0.9)
 
 - Menu kiểu ketoananpha.vn (chữ in hoa, thanh sáng, menu con hộp trắng): Giới thiệu · Dịch vụ thành lập · Dịch vụ kế toán (gồm thuế) · Thay đổi GPKD · Dịch vụ khác · Kiến thức · Liên hệ. Không có "Bảng giá" và nút màu trên menu. Mỗi mục là 1 trang có bài giới thiệu; menu con mở đầu bằng trang "Tổng quan …" của nhóm.
@@ -53,17 +84,6 @@ Trang chủ (bản 0.7 – tổng hợp ketoananpha.vn, timsen.vn, tanthanhthinh
 - Mọi bảng cùng 1 phong cách (thanh tiêu đề xanh đậm, hàng tiêu đề xanh nhạt, cột đầu in đậm, ghi chú (*) trong khung): bảng giá, chi phí trọn gói, bảng trong bài viết (tự áp dụng; `<caption>` của bảng thành thanh tiêu đề).
 - Quy trình hiện dạng timeline (`[sgd_steps]` mỗi dòng `Bước | Mô tả | Thời gian`; `layout="row"` = timeline ngang, tự chuyển dọc trên điện thoại).
 - Bảng giá nằm trong bài viết lớn của từng nhóm (`[sgd_price_table group="…"]`, `[sgd_pricing service="…" show="packages|table"]`); bài tự viết chưa chèn bảng giá thì theme tự thêm ở cuối.
-
-## Soạn hồ sơ online (bản 0.11.0)
-
-Trang **/soan-ho-so/** (shortcode `[sgd_soan_ho_so]`): khách nhập thông tin theo từng bước, tải bộ hồ sơ Word (từng file hoặc .zip).
-
-- 7 thủ tục: thành lập công ty TNHH 1 thành viên, TNHH 2 thành viên trở lên, cổ phần, hộ kinh doanh; thay đổi đăng ký doanh nghiệp (tên, trụ sở, vốn, ngành nghề, chủ sở hữu hưởng lợi, thông tin liên hệ); tạm ngừng / tiếp tục kinh doanh; giải thể. Liên kết thẳng: `/soan-ho-so/?thu-tuc=tnhh1` (`tnhh2`, `cp`, `hkd`, `thaydoi`, `tamngung`, `giaithe`).
-- Giấy đề nghị, thông báo, danh sách dùng **đúng file mẫu của Cổng thông tin quốc gia về đăng ký doanh nghiệp**, chỉ điền chữ vào chỗ trống. Điều lệ, quyết định, biên bản, ủy quyền là mẫu tự soạn: **người phụ trách pháp lý cần đọc duyệt trước khi mở cho khách**.
-- Dữ liệu khách nhập chỉ nằm trên trình duyệt của khách, không gửi về máy chủ. Nút "Nhờ chuyên viên" mở form đăng ký có sẵn.
-- Chưa hỗ trợ: chủ sở hữu / thành viên là tổ chức hoặc người nước ngoài, góp vốn bằng tài sản, doanh nghiệp tư nhân, hợp danh, chi nhánh, đổi người đại diện / chủ sở hữu, thay đổi hoặc tạm ngừng hộ kinh doanh.
-- Cài đặt: cập nhật theme rồi **Giao diện → Tạo site mẫu → Cập nhật menu (giữ trang chủ)** để tạo trang và mục menu.
-- Khi Nhà nước đổi mẫu: xem `tools/soan-ho-so/README.md` trong kho mã.
 
 ## Khối nhóm ở trang chủ lấy theo menu (bản 0.9.5)
 
@@ -204,9 +224,8 @@ Nhóm & dịch vụ mẫu:
 [sgd_pricing service="ke-toan-tron-goi" show="all|table|packages"] – chi phí, bảng giá, các gói của 1 dịch vụ
 [sgd_price_table group="ke-toan"]                      – bảng phí tóm tắt
 [sgd_steps layout="row"]Bước | Mô tả (mỗi dòng 1 bước)[/sgd_steps]
-[sgd_lead_form title="" source="Trang chủ" service="slug-hoac-ID" perks="1" note="1"]
+[sgd_lead_form source="Trang chủ" service="slug-hoac-ID"]  (mọi form dùng chung 1 mẫu: tiêu đề, 3 lợi ích, 5 ô, nút "Gửi yêu cầu tư vấn")
 [sgd_call_buttons]
-[sgd_soan_ho_so]                                       – công cụ soạn hồ sơ online
 [sgd_company field="company|company_full|hotline|zalo|email|address|tax_code|working_hours"]
 [sgd_icon name="building|edit|tax|calculator|stamp|chart|shield|doc|clock|users|wallet|globe|pin|phone|mail|trademark"]
 ```
@@ -225,3 +244,14 @@ Nút hoặc liên kết trỏ tới `#dang-ky` sẽ cuộn xuống form. Trang n
 - Schema: `ProfessionalService` (thông tin công ty), `Service` + `Offer` (giá từng gói, VND), `FAQPage`, `CollectionPage/ItemList`, `BreadcrumbList`.
 - Dùng cùng Rank Math: Rank Math lo tiêu đề/mô tả/sitemap; theme tự nhận Rank Math để không xuất trùng Organization/Breadcrumb. Trong Rank Math đặt Schema của *Dịch vụ* = *None*; sitemap bật Dịch vụ, Nhóm dịch vụ, Trang, Bài viết. UX Blocks tự loại khỏi sitemap.
 - Không có plugin SEO: theme tự in thẻ meta description.
+
+## Chuẩn SEO kỹ thuật (bản 0.13)
+
+- Thẻ `<title>` giữ trong 30–60 ký tự: 74 bài Kiến thức có tiêu đề SEO rút gọn (`inc/posts/seo-titles.php`, H1 giữ nguyên);
+  muốn đổi riêng một bài/trang, thêm trường tuỳ chỉnh `_sgd_seo_title`. Dịch vụ, chuyên mục, trang phân trang tự bớt phần phụ
+  (giá, chuyên mục cha, tên thương hiệu) khi quá dài; bỏ dấu ngoặc kép.
+- Ảnh chia sẻ (Facebook, Zalo): og:image luôn là JPG kèm kích thước (ảnh WebP tự tạo bản `-og.jpg`), có ảnh mặc định.
+- Sửa thẻ robots trùng, chặn trang UX Block `/blocks/…` (301 về trang chủ, bỏ khỏi sitemap), làm mới bộ nhớ đệm Polylang
+  (lỗi /en/ chuyển về http), gửi HSTS, tắt đổi email của Cloudflare (`/cdn-cgi/l/email-protection` 404).
+- Phần cần làm trên hosting/Cloudflare: Địa chỉ WordPress và Địa chỉ trang = https; bản ghi www chuyển 301 về tên miền chính;
+  bật Always Use HTTPS; khi lên tên miền thật bỏ chọn "Ngăn cản công cụ tìm kiếm" (lỗi hreflang noindex tự hết).

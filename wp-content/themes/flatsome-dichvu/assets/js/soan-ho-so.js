@@ -1,6 +1,6 @@
 /**
  * Soạn hồ sơ nhanh [sgd_soan_ho_so]: chọn thủ tục → điền từng bước → tải bộ hồ sơ Word.
- * Dữ liệu chỉ lưu trong trình duyệt của khách (localStorage), không gửi về máy chủ.
+ * Dữ liệu chỉ lưu trong trình duyệt của nhân viên (localStorage), không gửi về máy chủ.
  */
 ( function () {
 	'use strict';
@@ -8,7 +8,7 @@
 	if ( ! root ) {
 		return;
 	}
-	var BASE = root.getAttribute( 'data-base' ), VER = root.getAttribute( 'data-ver' ) || '1', KEY = 'sgdHoSo';
+	var BASE = root.getAttribute( 'data-base' ), VER = root.getAttribute( 'data-ver' ) || '1', KEY = 'sgdHoSo' + ( root.getAttribute( 'data-user' ) || '' );
 	var CITY = [ 'Hà Nội', 'Hồ Chí Minh', 'Hải Phòng', 'Đà Nẵng', 'Huế', 'Cần Thơ', 'Đồng Nai', 'Quảng Ninh', 'Bắc Ninh' ];
 	var PROV = [ 'An Giang', 'Cà Mau', 'Cao Bằng', 'Đắk Lắk', 'Điện Biên', 'Đồng Tháp', 'Gia Lai', 'Hà Tĩnh', 'Hưng Yên', 'Khánh Hòa', 'Lai Châu', 'Lâm Đồng', 'Lạng Sơn', 'Lào Cai', 'Nghệ An', 'Ninh Bình', 'Phú Thọ', 'Quảng Ngãi', 'Quảng Trị', 'Sơn La', 'Tây Ninh', 'Thái Nguyên', 'Thanh Hóa', 'Tuyên Quang', 'Vĩnh Long' ];
 	var TINH = CITY.map( function ( x ) {
@@ -211,7 +211,7 @@
 			return trades( 'nganh', 'Thêm các ngành dự định kinh doanh, chọn 1 ngành chính.', true );
 		} },
 		csh: { l: 'Chủ sở hữu', f: function () {
-			return [ { note: 'Dành cho chủ sở hữu là cá nhân Việt Nam. Chủ sở hữu là tổ chức hoặc người nước ngoài cần hồ sơ khác – bấm “Nhờ chuyên viên” để được hỗ trợ.' } ].concat( personF( 'csh.', D, { tt: 1 } ) );
+			return [ { note: 'Dành cho chủ sở hữu là cá nhân Việt Nam. Chủ sở hữu là tổ chức hoặc người nước ngoài cần hồ sơ khác, công cụ chưa hỗ trợ.' } ].concat( personF( 'csh.', D, { tt: 1 } ) );
 		} },
 		von1: { l: 'Vốn điều lệ', f: function () {
 			return [ { k: 'von', l: 'Vốn điều lệ (VNĐ)', t: 'money', req: 1, w: 6, h: 'Góp bằng Đồng Việt Nam, phải góp đủ trong 90 ngày kể từ ngày được cấp Giấy chứng nhận.' } ];
@@ -756,7 +756,7 @@
 				w.push( 'Vốn sau thay đổi đang bằng vốn đã đăng ký.' );
 			}
 			if ( D( 'c.von' ) && x._von && x._von < num( D( 'cu.von' ) ) ) {
-				w.push( 'Giảm vốn có điều kiện riêng và cần thêm giấy tờ (cam kết thanh toán đủ nợ, báo cáo tài chính…) – nên nhờ chuyên viên kiểm tra.' );
+				w.push( 'Giảm vốn có điều kiện riêng và cần thêm giấy tờ (cam kết thanh toán đủ nợ, báo cáo tài chính…).' );
 			}
 		}
 		if ( 'tamngung' === S.flow && 'tiep' !== D( 'tnloai' ) && D( 'tn1' ) && D( 'tn2' ) ) {
@@ -806,12 +806,12 @@
 		} );
 		var h = miss.length || w.length ? '<div class="shs-check-box is-warn"><strong>Cần xem lại trước khi nộp</strong><ul>' + miss.join( '' ) + w.map( function ( t ) {
 			return '<li>' + esc( t ) + '</li>';
-		} ).join( '' ) + '</ul><p>Vẫn tải được: chỗ thiếu để dòng chấm cho bạn điền tay.</p></div>' : '<div class="shs-check-box"><strong>Đã điền đủ thông tin bắt buộc.</strong></div>';
+		} ).join( '' ) + '</ul><p>Vẫn tải được: chỗ thiếu để dòng chấm để điền tay.</p></div>' : '<div class="shs-check-box"><strong>Đã điền đủ thông tin bắt buộc.</strong></div>';
 		h += fields( [ { k: 'noinhan', l: 'Nơi nhận hồ sơ (Kính gửi)', w: 6, ph: noinhan(), h: 'Để trống thì dùng tên gợi ý.' }, { k: 'ngayky', l: 'Ngày ký hồ sơ', t: 'date', d: iso( new Date() ) } ] );
 		h += '<h3>Bộ hồ sơ gồm ' + a.length + ' văn bản</h3><ul class="shs-docs">' + a.map( function ( d, i ) {
 			return '<li><span class="shs-docs__ic" aria-hidden="true">W</span><div><strong>' + esc( d[ 1 ] ) + '</strong><small>' + esc( d[ 2 ] ) + '</small></div><button type="button" data-act="one" data-i="' + i + '">Tải</button></li>';
-		} ).join( '' ) + '</ul><p class="shs-msg" id="shs-msg" role="status"></p><div class="shs-end"><button type="button" class="button sgd-btn" data-act="all">Tải trọn bộ hồ sơ (.zip)</button>'
-			+ '<a class="button sgd-btn is-outline" href="#dang-ky" data-sgd-package="' + esc( 'Kiểm tra và nộp hộ hồ sơ – ' + flow().name ) + '">Nhờ chuyên viên kiểm tra, nộp hộ</a></div>'
+		} ).join( '' ) + '</ul><p class="shs-msg" id="shs-msg" role="status"></p><div class="shs-end"><button type="button" class="shs-btn" data-act="all">Tải trọn bộ hồ sơ (.zip)</button>'
+			+ '</div>'
 			+ '<p class="shs-note">Đọc lại toàn bộ văn bản trước khi ký. Điều lệ, quyết định, biên bản là mẫu tham khảo: biên bản ghi sẵn 100% dự họp và tán thành, hãy sửa theo thực tế cuộc họp. Riêng thành lập, nơi nhận có thể yêu cầu thêm giấy tờ với ngành nghề có điều kiện.</p>';
 		return h;
 	}
@@ -828,7 +828,7 @@
 		return h + privacy();
 	}
 	function privacy() {
-		return '<p class="shs-priv">Thông tin bạn nhập chỉ lưu trên trình duyệt này, không gửi về máy chủ. Dùng máy chung thì xóa sau khi xong. <button type="button" data-act="wipe">Xóa dữ liệu đã nhập</button></p>';
+		return '<p class="shs-priv">Bản nháp chỉ lưu trên trình duyệt này, không gửi về máy chủ. Làm hồ sơ cho khách khác thì xóa trước để không lẫn thông tin. <button type="button" data-act="wipe">Xóa, làm hồ sơ mới</button></p>';
 	}
 	function render( scroll ) {
 		if ( ! window.sgdDocx || ! window.sgdDocx.supported ) {
@@ -843,7 +843,7 @@
 				+ '<ol class="shs-steps">' + f.steps.map( function ( s, i ) {
 					return '<li class="' + ( i === S.step ? 'is-on' : i < S.step ? 'is-done' : '' ) + '"><button type="button" data-act="go" data-i="' + i + '"' + ( i === S.step ? ' aria-current="step"' : '' ) + '><i>' + ( i + 1 ) + '</i><span>' + esc( label( s ) ) + '</span></button></li>';
 				} ).join( '' ) + '</ol><div class="shs-body"><h2 tabindex="-1">' + esc( label( id ) ) + '</h2>' + ( STEP[ id ].html ? STEP[ id ].html() : fields( STEP[ id ].f() ) )
-				+ '</div><div class="shs-nav">' + ( S.step ? '<button type="button" class="button sgd-btn is-outline" data-act="prev">Quay lại</button>' : '<span></span>' ) + ( last ? '' : '<button type="button" class="button sgd-btn" data-act="next">Tiếp tục</button>' ) + '</div>'
+				+ '</div><div class="shs-nav">' + ( S.step ? '<button type="button" class="shs-btn is-outline" data-act="prev">Quay lại</button>' : '<span></span>' ) + ( last ? '' : '<button type="button" class="shs-btn" data-act="next">Tiếp tục</button>' ) + '</div>'
 				+ '<datalist id="shs-tinh">' + TINH.map( function ( t ) {
 					return '<option value="' + t + '">';
 				} ).join( '' ) + '</datalist>' + privacy();
@@ -929,7 +929,7 @@
 			msg.textContent = 'Đã tải xong. Mở bằng Word, kiểm tra lại rồi in và ký.';
 		} ).catch( function ( e ) {
 			msg.className = 'shs-msg is-error';
-			msg.textContent = 'Chưa tạo được file: ' + e.message + '. Hãy thử lại hoặc gọi cho chúng tôi.';
+			msg.textContent = 'Chưa tạo được file: ' + e.message + '. Hãy thử lại.';
 		} ).then( function () {
 			jobs = 0;
 		} );
@@ -1039,7 +1039,7 @@
 		}
 	} );
 
-	// Mở thẳng 1 thủ tục từ trang dịch vụ: /soan-ho-so/?thu-tuc=tnhh1
+	// Mở thẳng 1 thủ tục bằng đường dẫn: admin.php?page=sgd-soan-ho-so&thu-tuc=tnhh1
 	var q = /[?&]thu-tuc=([a-z0-9]+)/.exec( location.search );
 	if ( q && FLOWS[ q[ 1 ] ] && S.flow !== q[ 1 ] ) {
 		S.flow = q[ 1 ];

@@ -105,8 +105,11 @@ function sgd_robots( $robots ) {
 	// Chuyên mục chưa có bài (thẻ "Đang cập nhật" trên trang Kiến thức) – không cho Google lập chỉ mục trang trống.
 	if ( isset( $_GET['sgd_status'] ) || ( is_category() && ! have_posts() ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$robots['noindex'] = true;
-		$robots['follow']  = true;
 		unset( $robots['index'] );
+		// Không thêm "follow" khi WordPress đã đặt "nofollow" (chế độ chặn công cụ tìm kiếm) – tránh thẻ mâu thuẫn.
+		if ( empty( $robots['nofollow'] ) ) {
+			$robots['follow'] = true;
+		}
 	}
 	return $robots;
 }
@@ -161,7 +164,7 @@ function sgd_fallback_meta() {
 		$desc = sgd_opt( 'home_desc' );
 		if ( '' === trim( (string) $desc ) ) {
 			// Mở đầu bằng dịch vụ (từ khoá), kết bằng hotline – không tốn ký tự cho khẩu hiệu.
-			$desc = 'Dịch vụ thành lập công ty, thay đổi giấy phép kinh doanh, kê khai thuế, kế toán trọn gói. Báo giá rõ ràng, không phát sinh.'
+			$desc = sgd_t( 'Dịch vụ thành lập công ty, thay đổi giấy phép kinh doanh, kê khai thuế, kế toán trọn gói. Báo giá rõ ràng, không phát sinh.', sgd_defaults_en()['home_desc'] )
 				. ( sgd_opt( 'hotline' ) ? ' Hotline ' . sgd_opt( 'hotline' ) . '.' : '' );
 		}
 	}
@@ -171,27 +174,139 @@ function sgd_fallback_meta() {
 	}
 
 	// Open Graph / Twitter (chia sẻ Facebook, Zalo) – plugin SEO đã lo thì bỏ qua.
-	$url   = is_singular() ? get_permalink() : ( is_tax() ? get_term_link( get_queried_object() ) : ( is_post_type_archive( 'dich_vu' ) ? get_post_type_archive_link( 'dich_vu' ) : home_url( '/' ) ) );
-	$image = is_singular() && has_post_thumbnail() ? get_the_post_thumbnail_url( get_the_ID(), 'large' ) : '';
-	if ( ! $image ) {
-		$logo  = get_theme_mod( 'site_logo' );
-		$image = $logo ? ( is_numeric( $logo ) ? wp_get_attachment_image_url( $logo, 'full' ) : $logo ) : '';
+	$url = is_singular() ? get_permalink() : sgd_archive_url();
+	// Canonical cho trang chuyên mục, nhóm dịch vụ, danh sách (WordPress chỉ tự in cho bài, trang).
+	if ( ! is_singular() && ! is_front_page() && ! is_search() && ! is_404() && $url ) {
+		$canon = $url;
+		$paged = (int) get_query_var( 'paged' );
+		if ( $paged > 1 ) {
+			$canon = trailingslashit( $canon ) . user_trailingslashit( 'page/' . $paged, 'paged' );
+		}
+		echo '<link rel="canonical" href="' . esc_url( $canon ) . "\">\n";
 	}
+	// Ảnh chia sẻ: JPG/PNG khổ 1200×630 kèm kích thước – Facebook, Zalo hiện ảnh lớn ngay lần chia sẻ đầu.
+	$img  = sgd_og_image();
 	$tags = array(
-		'og:locale'      => 'vi_VN',
+		'og:locale'      => sgd_is_en() ? 'en_US' : 'vi_VN',
 		'og:type'        => is_singular( array( 'post' ) ) ? 'article' : 'website',
 		'og:site_name'   => get_bloginfo( 'name' ),
 		'og:title'       => wp_get_document_title(),
 		'og:description' => $desc,
 		'og:url'         => is_wp_error( $url ) ? '' : $url,
-		'og:image'       => $image,
 	);
+	if ( $img ) {
+		$tags['og:image']        = $img['url'];
+		$tags['og:image:type']   = $img['type'];
+		$tags['og:image:width']  = $img['w'];
+		$tags['og:image:height'] = $img['h'];
+		$tags['og:image:alt']    = $img['alt'];
+	}
+	if ( is_singular( 'post' ) ) {
+		$tags['article:published_time'] = get_the_date( 'c' );
+		$tags['article:modified_time']  = get_the_modified_date( 'c' );
+	}
 	foreach ( array_filter( $tags ) as $k => $v ) {
 		echo '<meta property="' . esc_attr( $k ) . '" content="' . esc_attr( $v ) . "\">\n";
 	}
-	echo '<meta name="twitter:card" content="' . ( $image ? 'summary_large_image' : 'summary' ) . "\">\n";
+	echo '<meta name="twitter:card" content="summary_large_image">' . "\n";
+	echo '<meta name="twitter:title" content="' . esc_attr( wp_get_document_title() ) . "\">\n";
+	if ( $desc ) {
+		echo '<meta name="twitter:description" content="' . esc_attr( $desc ) . "\">\n";
+	}
+	if ( $img ) {
+		echo '<meta name="twitter:image" content="' . esc_url( $img['url'] ) . "\">\n";
+	}
 }
 add_action( 'wp_head', 'sgd_fallback_meta', 1 );
+
+/**
+ * Ảnh chia sẻ mạng xã hội của trang hiện tại.
+ * Ảnh đại diện WebP/AVIF được chuyển sang bản JPG (lưu cạnh ảnh gốc, tạo 1 lần) vì Zalo và nhiều ứng dụng
+ * không đọc được WebP; trang không có ảnh dùng ảnh mặc định của theme (không dùng logo SVG).
+ *
+ * @return array|null url, type, w, h, alt.
+ */
+function sgd_og_image() {
+	$alt = is_singular() && ! is_front_page() ? get_the_title() : get_bloginfo( 'name' );
+	$id  = is_singular() ? (int) get_post_thumbnail_id() : 0;
+	if ( $id ) {
+		$file = get_attached_file( $id );
+		$meta = wp_get_attachment_metadata( $id );
+		$mime = get_post_mime_type( $id );
+		if ( $file && file_exists( $file ) ) {
+			if ( in_array( $mime, array( 'image/jpeg', 'image/png' ), true ) ) {
+				return array(
+					'url'  => wp_get_attachment_url( $id ),
+					'type' => $mime,
+					'w'    => isset( $meta['width'] ) ? (int) $meta['width'] : '',
+					'h'    => isset( $meta['height'] ) ? (int) $meta['height'] : '',
+					'alt'  => $alt,
+				);
+			}
+			$jpg = preg_replace( '/\.[a-z0-9]+$/i', '', $file ) . '-og.jpg';
+			if ( ! file_exists( $jpg ) ) {
+				$editor = wp_get_image_editor( $file );
+				if ( ! is_wp_error( $editor ) ) {
+					$editor->set_quality( 85 );
+					$editor->save( $jpg, 'image/jpeg' );
+				}
+			}
+			if ( file_exists( $jpg ) ) {
+				$size = wp_getimagesize( $jpg );
+				return array(
+					'url'  => trailingslashit( dirname( wp_get_attachment_url( $id ) ) ) . basename( $jpg ),
+					'type' => 'image/jpeg',
+					'w'    => $size ? (int) $size[0] : '',
+					'h'    => $size ? (int) $size[1] : '',
+					'alt'  => $alt,
+				);
+			}
+		}
+	}
+	return array(
+		'url'  => SGD_URI . '/assets/img/og-default.jpg',
+		'type' => 'image/jpeg',
+		'w'    => 1200,
+		'h'    => 630,
+		'alt'  => $alt,
+	);
+}
+
+/**
+ * Xoá bản JPG chia sẻ khi xoá ảnh gốc.
+ *
+ * @param int $id ID ảnh.
+ */
+function sgd_og_image_cleanup( $id ) {
+	$file = get_attached_file( $id );
+	if ( $file ) {
+		$jpg = preg_replace( '/\.[a-z0-9]+$/i', '', $file ) . '-og.jpg';
+		if ( file_exists( $jpg ) && $jpg !== $file ) {
+			wp_delete_file( $jpg );
+		}
+	}
+}
+add_action( 'delete_attachment', 'sgd_og_image_cleanup' );
+
+/**
+ * Link trang 1 của trang danh sách hiện tại (chuyên mục, nhóm dịch vụ, Kiến thức, danh sách dịch vụ).
+ *
+ * @return string
+ */
+function sgd_archive_url() {
+	if ( is_category() || is_tag() || is_tax() ) {
+		$url = get_term_link( get_queried_object() );
+		return is_wp_error( $url ) ? '' : $url;
+	}
+	if ( is_post_type_archive( 'dich_vu' ) ) {
+		return get_post_type_archive_link( 'dich_vu' );
+	}
+	if ( is_home() ) {
+		$blog = (int) get_option( 'page_for_posts' );
+		return $blog ? get_permalink( $blog ) : home_url( '/' );
+	}
+	return is_front_page() ? home_url( '/' ) : '';
+}
 
 /**
  * Cắt chuỗi theo ký tự, không cắt giữa từ.
@@ -218,6 +333,9 @@ function sgd_clip( $text, $max = 155 ) {
  * @return array
  */
 function sgd_title_parts( $parts ) {
+	if ( isset( $parts['page'] ) && ! sgd_is_en() ) {
+		$parts['page'] = str_replace( 'Page', 'Trang', $parts['page'] );
+	}
 	if ( ! sgd_has_seo_plugin() && is_front_page() && sgd_opt( 'home_title' ) ) {
 		// Trang chủ: "Dịch vụ … | Thương hiệu" thay cho "Thương hiệu – Khẩu hiệu" (không có từ khoá).
 		return array(
@@ -225,16 +343,130 @@ function sgd_title_parts( $parts ) {
 			'site'  => sgd_opt( 'company' ),
 		);
 	}
+	if ( ! sgd_has_seo_plugin() && is_category() ) {
+		// Chuyên mục con: "Thuế thu nhập cá nhân – Kiến thức kế toán | Thương hiệu" (rõ chủ đề, đủ từ khoá).
+		$term = get_queried_object();
+		if ( $term && $term->parent ) {
+			$parent = get_term( $term->parent, 'category' );
+			if ( $parent && ! is_wp_error( $parent ) ) {
+				$parts['title'] = $term->name . ' – ' . $parent->name;
+			}
+		}
+		return $parts;
+	}
 	if ( sgd_has_seo_plugin() || ! is_singular( 'dich_vu' ) ) {
 		return $parts;
 	}
 	$price = sgd_meta( 'price', get_queried_object_id() );
 	if ( $price && sgd_price_number( $price ) && ! preg_match( '/\d{3}/', $parts['title'] ) ) {
-		$parts['title'] .= ' – ' . ( preg_match( '/^(từ|chỉ)\b/iu', $price ) ? $price : 'Giá ' . $price );
+		$GLOBALS['sgd_title_plain'] = $parts['title'];
+		$parts['title']            .= ' – ' . ( preg_match( '/^(từ|chỉ)\b/iu', $price ) ? $price : 'Giá ' . $price );
 	}
 	return $parts;
 }
 add_filter( 'document_title_parts', 'sgd_title_parts' );
+
+/**
+ * Tiêu đề SEO riêng (không đổi H1): trường tuỳ chỉnh _sgd_seo_title → danh sách inc/posts/seo-titles.php
+ * → tiêu đề gợi ý cho các trang chính.
+ *
+ * @return string
+ */
+function sgd_custom_seo_title() {
+	if ( is_singular() ) {
+		$id  = get_queried_object_id();
+		$own = trim( (string) get_post_meta( $id, '_sgd_seo_title', true ) );
+		if ( $own ) {
+			return $own;
+		}
+		if ( sgd_is_en() ) {
+			return '';
+		}
+		$slug = get_post_field( 'post_name', $id );
+		if ( is_singular( 'post' ) ) {
+			static $map = null;
+			if ( null === $map ) {
+				$map = (array) require SGD_DIR . '/inc/posts/seo-titles.php';
+			}
+			return isset( $map[ $slug ] ) ? $map[ $slug ] : '';
+		}
+		$pages = array(
+			'bang-gia'   => 'Bảng giá dịch vụ kế toán, thuế, pháp lý',
+			'gioi-thieu' => 'Giới thiệu công ty dịch vụ kế toán, thuế',
+			'lien-he'    => 'Liên hệ tư vấn kế toán, thuế, pháp lý',
+			'tra-cuu'    => 'Tra cứu mã số thuế, thông tin doanh nghiệp',
+		);
+		return is_page() && isset( $pages[ $slug ] ) ? $pages[ $slug ] : '';
+	}
+	if ( sgd_is_en() ) {
+		return '';
+	}
+	if ( is_home() && ! is_front_page() ) {
+		return 'Kiến thức kế toán, thuế, pháp lý doanh nghiệp';
+	}
+	if ( is_post_type_archive( 'dich_vu' ) ) {
+		return 'Dịch vụ kế toán, thuế, pháp lý doanh nghiệp';
+	}
+	return '';
+}
+
+/**
+ * Giữ thẻ <title> trong 30–60 ký tự (khuyến nghị SEO), bỏ dấu ngoặc kép:
+ * bớt dần phần phụ (giá, chuyên mục cha, tên thương hiệu) trước khi phải cắt chữ.
+ *
+ * @param array $parts Các phần tiêu đề.
+ * @return array
+ */
+function sgd_title_fit( $parts ) {
+	if ( sgd_has_seo_plugin() || is_front_page() || is_404() || is_search() ) {
+		return $parts;
+	}
+	$custom = sgd_custom_seo_title();
+	if ( $custom ) {
+		$parts['title']             = $custom;
+		$GLOBALS['sgd_title_plain'] = '';
+	}
+	foreach ( $parts as $k => $v ) {
+		$parts[ $k ] = trim( str_replace( array( '"', '“', '”', '«', '»' ), '', wp_strip_all_tags( (string) $v ) ) );
+	}
+	unset( $parts['tagline'] );
+	$sep   = ' ' . apply_filters( 'document_title_separator', '–' ) . ' ';
+	$max   = 60;
+	$len   = static function ( $p ) use ( $sep ) {
+		return mb_strlen( implode( $sep, array_filter( $p, 'strlen' ) ) );
+	};
+	$tries = array( $parts );
+	// Bỏ phần phụ sau tiêu đề chính: giá dịch vụ, " – Chuyên mục cha".
+	$plain = ! empty( $GLOBALS['sgd_title_plain'] ) ? $GLOBALS['sgd_title_plain'] : '';
+	if ( ! $plain && is_category() ) {
+		$term  = get_queried_object();
+		$plain = $term ? $term->name : '';
+	}
+	if ( $plain && $plain !== $parts['title'] ) {
+		$tries[] = array_merge( $parts, array( 'title' => $plain ) );
+	}
+	foreach ( $tries as $t ) {
+		if ( $len( $t ) <= $max ) {
+			return $t;
+		}
+	}
+	// Bỏ tên thương hiệu.
+	foreach ( $tries as $t ) {
+		unset( $t['site'] );
+		if ( $len( $t ) <= $max ) {
+			return $t;
+		}
+	}
+	// Vẫn dài: cắt tiêu đề theo từ.
+	$t     = end( $tries );
+	unset( $t['site'] );
+	$room  = $max - ( $len( $t ) - mb_strlen( $t['title'] ) );
+	$title = mb_substr( $t['title'], 0, max( 20, $room ) + 1 );
+	$title = preg_replace( '/\s+\S*$/u', '', $title );
+	$t['title'] = rtrim( $title, " \t,.:;–-" );
+	return $t;
+}
+add_filter( 'document_title_parts', 'sgd_title_fit', 99 );
 
 /**
  * Gom câu hỏi từ [sgd_faq] trên trang để in FAQPage ở cuối trang.
@@ -295,13 +527,17 @@ function sgd_org_schema() {
 		'url'       => home_url( '/' ),
 		'telephone' => sgd_opt( 'hotline' ),
 		'email'     => sgd_opt( 'email' ),
-		'address'   => array(
-			'@type'          => 'PostalAddress',
-			'streetAddress'  => sgd_opt( 'address' ),
-			'addressCountry' => 'VN',
-		),
 		'areaServed' => 'VN',
 	);
+	// Chỉ khai báo địa chỉ khi đã nhập địa chỉ thật (bỏ địa chỉ mẫu "Số ... đường ...").
+	$addr = trim( (string) sgd_opt( 'address' ) );
+	if ( '' !== $addr && false === strpos( $addr, '...' ) ) {
+		$org['address'] = array(
+			'@type'          => 'PostalAddress',
+			'streetAddress'  => $addr,
+			'addressCountry' => 'VN',
+		);
+	}
 	$logo = get_theme_mod( 'site_logo' );
 	if ( $logo ) {
 		$org['logo'] = is_numeric( $logo ) ? wp_get_attachment_image_url( $logo, 'full' ) : $logo;

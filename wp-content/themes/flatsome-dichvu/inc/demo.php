@@ -29,7 +29,10 @@ function sgd_demo_page() {
 		<?php if ( 'done' === $msg ) : ?>
 			<div class="notice notice-success"><p><strong>Đã tạo xong.</strong> <a href="<?php echo esc_url( home_url( '/' ) ); ?>" target="_blank">Xem trang chủ</a> · <a href="<?php echo esc_url( get_post_type_archive_link( 'dich_vu' ) ); ?>" target="_blank">Xem danh sách dịch vụ</a></p></div>
 		<?php elseif ( 'menu' === $msg ) : ?>
-			<div class="notice notice-success"><p><strong>Đã cập nhật menu</strong>, tạo các trang dịch vụ, trang Tra cứu, trang Soạn hồ sơ online và bài viết Kiến thức – Đào tạo còn thiếu (bài bạn đã sửa giữ nguyên), đổi tên 3 khối dịch vụ chính trên trang chủ. <a href="<?php echo esc_url( admin_url( 'nav-menus.php' ) ); ?>">Xem menu</a></p></div>
+			<div class="notice notice-success"><p><strong>Đã cập nhật menu</strong>, tạo các trang dịch vụ, trang Tra cứu và bài viết Kiến thức – Đào tạo còn thiếu (bài bạn đã sửa giữ nguyên), đổi tên 3 khối dịch vụ chính trên trang chủ. <a href="<?php echo esc_url( admin_url( 'nav-menus.php' ) ); ?>">Xem menu</a></p></div>
+		<?php elseif ( 'posts' === $msg ) : ?>
+			<?php // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- chỉ đọc để hiện thông báo. ?>
+			<div class="notice notice-success"><p><strong>Đã nhập <?php echo (int) ( isset( $_GET['n'] ) ? $_GET['n'] : 0 ); ?> bài viết Kiến thức.</strong> Bài bạn đã sửa tay giữ nguyên. <a href="<?php echo esc_url( admin_url( 'edit.php' ) ); ?>">Xem danh sách bài viết</a></p></div>
 		<?php elseif ( 'cleaned' === $msg ) : ?>
 			<div class="notice notice-success"><p>Đã xoá bài viết mẫu.</p></div>
 		<?php endif; ?>
@@ -38,7 +41,7 @@ function sgd_demo_page() {
 		<ul style="list-style:disc;margin-left:20px">
 			<li>6 nhóm dịch vụ: <em>Thành lập doanh nghiệp, Thay đổi giấy phép kinh doanh, Dịch vụ thuế, Dịch vụ kế toán, Dịch vụ khác, Đào tạo kế toán</em>.</li>
 			<li>Hơn 30 dịch vụ có sẵn nội dung, chi phí trọn gói, bảng giá (gói / bảng theo số hóa đơn), quy trình, hồ sơ cần chuẩn bị, câu hỏi thường gặp.</li>
-			<li>10 bài viết Kiến thức &amp; Đào tạo (cập nhật luật 2026, có link về trang dịch vụ); trang <em>Trang chủ</em>, <em>Bảng giá</em>, <em>Giới thiệu</em>, <em>Liên hệ</em>, <em>Kiến thức</em> (sửa bằng UX Builder).</li>
+			<li>74 bài viết Kiến thức &amp; Đào tạo – 4 bài cho mỗi mục nhỏ, kèm ảnh đại diện thiết kế riêng từng bài, cập nhật luật 2026, có link nguồn Thư viện Pháp luật và link về trang dịch vụ (nút <em>Nhập bài viết Kiến thức</em> chỉ thêm bài còn thiếu); trang <em>Trang chủ</em>, <em>Bảng giá</em>, <em>Giới thiệu</em>, <em>Liên hệ</em>, <em>Kiến thức</em> (sửa bằng UX Builder).</li>
 			<li>Menu chính, footer (UX Block "Footer website"), header Flatsome.</li>
 		</ul>
 		<p><strong>Lưu ý:</strong> giá trong dữ liệu mẫu là <strong>giá minh hoạ</strong> – sửa theo bảng giá thật (Dịch vụ → sửa từng dịch vụ). Chạy lại sẽ đưa các dịch vụ/trang mẫu về nội dung gốc (dịch vụ bạn tự thêm không bị ảnh hưởng).</p>
@@ -52,6 +55,11 @@ function sgd_demo_page() {
 			<?php wp_nonce_field( 'sgd_demo_menu_run' ); ?>
 			<?php submit_button( 'Cập nhật menu (giữ trang chủ)', 'secondary', 'submit', false ); ?>
 		</form>
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline-block;margin-right:10px" onsubmit="return confirm('Nhập các bài viết Kiến thức còn thiếu (4 bài cho mỗi mục nhỏ)? Trang chủ, dịch vụ, menu và bài bạn đã sửa giữ nguyên.');">
+			<input type="hidden" name="action" value="sgd_demo_posts_run">
+			<?php wp_nonce_field( 'sgd_demo_posts_run' ); ?>
+			<?php submit_button( 'Nhập bài viết Kiến thức', 'secondary', 'submit', false ); ?>
+		</form>
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline-block" onsubmit="return confirm('Xoá các bài viết mẫu cũ (có chữ “bài mẫu”)? 10 bài Kiến thức – Đào tạo không bị xoá.');">
 			<input type="hidden" name="action" value="sgd_demo_clean">
 			<?php wp_nonce_field( 'sgd_demo_clean' ); ?>
@@ -59,6 +67,7 @@ function sgd_demo_page() {
 		</form>
 	</div>
 	<?php
+	do_action( 'sgd_demo_page_after' );
 }
 
 /**
@@ -191,7 +200,6 @@ function sgd_demo_build() {
 	$contact = sgd_demo_post( array( 'post_type' => 'page', 'post_name' => 'lien-he', 'post_title' => 'Liên hệ', 'post_content' => sgd_demo_contact_content() ), $blank );
 	$news    = sgd_demo_post( array( 'post_type' => 'page', 'post_name' => 'tin-tuc', 'post_title' => 'Kiến thức', 'post_content' => '' ) );
 	sgd_demo_post( array( 'post_type' => 'page', 'post_name' => 'tra-cuu', 'post_title' => 'Tra cứu', 'post_content' => sgd_demo_lookup_content() ), $blank );
-	sgd_soan_ho_so_page();
 	// Trang chủ tạo sau cùng để liên kết tới các trang khác dùng đúng đường dẫn của site
 	// (máy chủ nginx chưa cấu hình rewrite sẽ có dạng /index.php/bang-gia/).
 	$home    = sgd_demo_post( array( 'post_type' => 'page', 'post_name' => 'trang-chu', 'post_title' => 'Trang chủ', 'post_content' => sgd_demo_home_content() ), $blank );
@@ -726,7 +734,7 @@ function sgd_demo_build_menu( $groups, $services ) {
 		return $parent;
 	};
 	$add( 'Giới thiệu', $page( 'gioi-thieu' ) );
-	$found = $top(
+	$top(
 		'thanh-lap-doanh-nghiep',
 		'Thành lập công ty',
 		'Dịch vụ thành lập công ty',
@@ -739,9 +747,6 @@ function sgd_demo_build_menu( $groups, $services ) {
 			array( 'Hộ kinh doanh cá thể', 'dang-ky-ho-kinh-doanh' ),
 		)
 	);
-	if ( get_page_by_path( 'soan-ho-so', OBJECT, 'page' ) ) {
-		$add( 'Soạn hồ sơ online', $page( 'soan-ho-so' ), $found );
-	}
 	$top(
 		'ke-toan',
 		'Dịch vụ kế toán',
@@ -800,6 +805,7 @@ function sgd_demo_build_menu( $groups, $services ) {
 			array( 'Kế toán tổng hợp', 'khoa-hoc-ke-toan-tong-hop' ),
 			array( 'Kế toán thuế', 'khoa-hoc-ke-toan-thue' ),
 			array( 'Sổ sách kế toán', 'khoa-hoc-so-sach-ke-toan' ),
+			array( 'Kế toán dịch vụ', 'khoa-hoc-ke-toan-dich-vu' ),
 		)
 	);
 	// Chuyên mục bài viết: menu con dẫn tới trang chuyên mục (chỉ thêm khi đã có).
@@ -834,7 +840,6 @@ function sgd_demo_menu_run() {
 	if ( ! get_page_by_path( 'tra-cuu', OBJECT, 'page' ) ) {
 		sgd_demo_post( array( 'post_type' => 'page', 'post_name' => 'tra-cuu', 'post_title' => 'Tra cứu', 'post_content' => sgd_demo_lookup_content() ), array( '_wp_page_template' => 'page-blank.php' ) );
 	}
-	sgd_soan_ho_so_page();
 	sgd_demo_rename_home_sections();
 	sgd_demo_import_posts();
 	sgd_demo_build_menu( $groups, $services );
@@ -843,6 +848,21 @@ function sgd_demo_menu_run() {
 	exit;
 }
 add_action( 'admin_post_sgd_demo_menu_run', 'sgd_demo_menu_run' );
+
+/**
+ * Chỉ nhập bài viết Kiến thức (chuyên mục + bài còn thiếu), không đụng trang, dịch vụ, menu.
+ */
+function sgd_demo_posts_run() {
+	if ( ! current_user_can( 'manage_options' ) ) {
+		wp_die( 'Không có quyền.' );
+	}
+	check_admin_referer( 'sgd_demo_posts_run' );
+	sgd_register_services();
+	$n = sgd_demo_import_posts();
+	wp_safe_redirect( admin_url( 'themes.php?page=sgd-demo&sgd_demo=posts&n=' . (int) $n ) );
+	exit;
+}
+add_action( 'admin_post_sgd_demo_posts_run', 'sgd_demo_posts_run' );
 
 /**
  * Nội dung trang Tra cứu.
@@ -895,6 +915,14 @@ function sgd_demo_rename_home_sections() {
  */
 function sgd_demo_import_posts() {
 	$data = require SGD_DIR . '/inc/demo-posts.php';
+	// Bài viết bổ sung theo từng mục nhỏ (inc/posts/*.php) – bài mới nhất xếp trước.
+	$extra = array();
+	foreach ( (array) glob( SGD_DIR . '/inc/posts/*.php' ) as $file ) {
+		if ( ! in_array( basename( $file ), array( 'sources.php', 'seo-titles.php' ), true ) ) {
+			$extra = array_merge( $extra, (array) require $file );
+		}
+	}
+	$data['posts'] = array_merge( $extra, $data['posts'] );
 	$cats = array();
 	foreach ( $data['categories'] as $slug => $c ) {
 		$cats[ $slug ] = sgd_demo_term( 'category', $c[0], $slug, $c[1], array( '_sgd_icon' => $c[3], '_sgd_order' => $c[4] ) );
@@ -913,7 +941,7 @@ function sgd_demo_import_posts() {
 	$now  = current_time( 'timestamp' ); // phpcs:ignore WordPress.DateTime.CurrentTimeTimestamp.Requested
 	foreach ( $data['posts'] as $i => $p ) {
 		$old     = get_page_by_path( $p['slug'], OBJECT, 'post' );
-		$content = sgd_demo_resolve_links( $p['content'] );
+		$content = sgd_demo_resolve_links( sgd_demo_resolve_sources( $p['content'] ) );
 		if ( $old ) {
 			$kind = get_post_meta( $old->ID, '_sgd_demo', true );
 			// Bài đã nhập: chỉ cập nhật khi nội dung chưa bị sửa tay (so mã băm lúc nhập).
@@ -957,6 +985,13 @@ function sgd_demo_import_posts() {
 			++$done;
 		}
 	}
+	// Ảnh đại diện thiết kế sẵn (assets/featured/{slug}.webp) cho bài chưa có ảnh – ảnh bạn tự đặt giữ nguyên.
+	foreach ( $data['posts'] as $p ) {
+		$post = get_page_by_path( $p['slug'], OBJECT, 'post' );
+		if ( $post && sgd_demo_attach_featured( $post->ID, $p['slug'] ) ) {
+			++$done;
+		}
+	}
 	// Chuyên mục cũ (bài mẫu, bản 0.10.2) – xoá nếu không còn bài nào.
 	foreach ( array( 'kien-thuc-doanh-nghiep', 'kien-thuc-thue' ) as $old_slug ) {
 		$legacy = get_term_by( 'slug', $old_slug, 'category' );
@@ -968,6 +1003,71 @@ function sgd_demo_import_posts() {
 		}
 	}
 	return $done;
+}
+
+/**
+ * Gắn ảnh đại diện có sẵn trong theme cho bài chưa có ảnh (tải vào Thư viện ảnh, alt = tiêu đề bài).
+ *
+ * @param int    $post_id ID bài.
+ * @param string $slug    Đường dẫn bài (tên tệp ảnh).
+ * @return bool Đã gắn ảnh mới.
+ */
+function sgd_demo_attach_featured( $post_id, $slug ) {
+	$file = SGD_DIR . '/assets/featured/' . $slug . '.webp';
+	if ( has_post_thumbnail( $post_id ) || ! file_exists( $file ) ) {
+		return false;
+	}
+	require_once ABSPATH . 'wp-admin/includes/file.php';
+	require_once ABSPATH . 'wp-admin/includes/media.php';
+	require_once ABSPATH . 'wp-admin/includes/image.php';
+	$tmp = wp_tempnam( $slug . '.webp' );
+	if ( ! $tmp || ! copy( $file, $tmp ) ) {
+		return false;
+	}
+	$title = get_the_title( $post_id );
+	$id    = media_handle_sideload( array( 'name' => $slug . '.webp', 'tmp_name' => $tmp ), $post_id, $title );
+	if ( is_wp_error( $id ) ) {
+		wp_delete_file( $tmp );
+		return false;
+	}
+	update_post_meta( $id, '_wp_attachment_image_alt', $title );
+	update_post_meta( $id, '_sgd_demo', 'featured' );
+	return (bool) set_post_thumbnail( $post_id, $id );
+}
+
+/**
+ * Đổi [[tvpl:khoa]] / [[tvpl:khoa|chữ]] → link văn bản trên Thư viện Pháp luật (inc/posts/sources.php)
+ * và thêm mục "Nguồn tham khảo" cuối bài.
+ *
+ * @param string $html Nội dung.
+ * @return string
+ */
+function sgd_demo_resolve_sources( $html ) {
+	static $src = null;
+	if ( null === $src ) {
+		$src = require SGD_DIR . '/inc/posts/sources.php';
+	}
+	$used = array();
+	$html = preg_replace_callback(
+		'/\[\[tvpl:([a-z0-9]+)(?:\|([^\]]+))?\]\]/u',
+		function ( $m ) use ( $src, &$used ) {
+			if ( ! isset( $src[ $m[1] ] ) ) {
+				return isset( $m[2] ) ? $m[2] : $m[1];
+			}
+			$used[ $m[1] ] = true;
+			$text          = isset( $m[2] ) && '' !== $m[2] ? $m[2] : $src[ $m[1] ][0];
+			return '<a href="' . esc_url( $src[ $m[1] ][1] ) . '" target="_blank" rel="nofollow noopener">' . $text . '</a>';
+		},
+		$html
+	);
+	if ( $used ) {
+		$html .= "\n\n<h2>Nguồn tham khảo</h2>\n<ul class=\"sgd-sources\">\n";
+		foreach ( array_keys( $used ) as $k ) {
+			$html .= '<li><a href="' . esc_url( $src[ $k ][1] ) . '" target="_blank" rel="nofollow noopener">' . esc_html( $src[ $k ][0] ) . "</a> – Thư viện Pháp luật</li>\n";
+		}
+		$html .= '</ul>';
+	}
+	return $html;
 }
 
 /**
